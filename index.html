@@ -1,0 +1,3320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Froggy's Fate</title>
+    <style>
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    min-height: 100vh;
+    padding: 20px 0;
+    background-color: white; /* Changed to white */
+    color: #333;
+    box-sizing: border-box;
+}
+
+.game-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    margin: 0 auto;
+    width: fit-content;
+    max-width: calc(100vw - 40px);
+    box-sizing: border-box;
+    border: 2px solid #556B2F; /* Dark olive green border */
+    border-radius: 10px;
+    background-color: #90EE90; /* Light green for game area */
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+}
+
+#win-screen {
+    position: relative;
+}
+
+#win-credits {
+    position: absolute;
+    right: 12px;
+    bottom: 10px;
+    text-align: right;
+    font-size: 0.75em;
+    line-height: 1.25;
+    color: #7f7f7f;
+    font-weight: 500;
+    max-width: 280px;
+}
+
+#win-credits > div + div {
+    margin-top: 2px;
+}
+
+#global-credits {
+    position: fixed;
+    right: 12px;
+    bottom: 10px;
+    text-align: right;
+    font-size: 0.75em;
+    line-height: 1.25;
+    color: #9a9a9a;
+    font-weight: 500;
+    max-width: 320px;
+    z-index: 2000;
+    pointer-events: none;
+}
+
+#global-credits > div + div {
+    margin-top: 2px;
+}
+
+.game-screen.hidden {
+    display: none;
+}
+
+.hidden {
+    display: none !important;
+}
+
+h1 {
+    color: #228B22; /* Forest green for title */
+    margin-bottom: 20px;
+}
+
+#stats {
+    margin-bottom: 20px;
+    font-size: 1.1em;
+    text-align: center;
+    color: #333;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.stat-bar-container {
+    display: flex;
+    align-items: center;
+    gap: 20px; /* Increased space between label and bar */
+}
+
+.stat-label {
+    width: 80px; /* Fixed width for labels */
+    text-align: right;
+    font-weight: bold;
+}
+
+.stat-bar {
+    width: 150px;
+    height: 20px;
+    background-color: #ccc;
+    border: 1px solid #999;
+    border-radius: 5px;
+    overflow: hidden;
+    position: relative;
+    display: flex; /* Use flexbox to center content */
+    justify-content: center; /* Center horizontally */
+    align-items: center; /* Center vertically */
+}
+
+.percentage-value {
+    position: absolute;
+    color: black; /* Or a contrasting color */
+    font-weight: bold;
+    z-index: 1; /* Ensure text is above the fill */
+}
+
+.stat-fill {
+    height: 100%;
+    width: 100%; /* Will be controlled by JS for vertical filling */
+    background-color: #32CD32; /* Lime green for fill */
+    transition: width 0.3s ease-out; /* Smooth transition for fill level */
+    position: absolute;
+    bottom: 0; /* Start filling from the bottom */
+    left: 0;
+    transform-origin: bottom; /* Ensure scaling is from the bottom */
+}
+
+/* Specific colors for each stat */
+#hunger-fill {
+    background-color: #FF6347; /* Tomato red for hunger */
+}
+
+#cleanliness-fill {
+    background-color: #1E90FF; /* Dodger blue for cleanliness */
+}
+
+#happiness-fill {
+    background-color: #FFD700; /* Gold for happiness */
+}
+
+#sleep-fill {
+    background-color: #8A2BE2; /* Blue Violet for sleep */
+}
+
+#oxygen-fill {
+    background-color: #00BFFF; /* Deep Sky Blue for oxygen */
+}
+
+#temperature-fill {
+    background-color: #FF4500; /* Orange Red for temperature */
+}
+
+/* Vertical bar specific styles */
+.stat-bar-container.vertical-bar {
+    flex-direction: row; /* Arrange label, percentage, and bar in a row */
+    align-items: center;
+    gap: 5px;
+}
+
+.stat-bar-container.vertical-bar .percentage-value {
+    position: static; /* Remove absolute positioning */
+    margin-right: 5px; /* Space between percentage and bar */
+    font-size: 0.9em; /* Adjust font size if needed */
+}
+
+#vertical-stats-container {
+    position: fixed;
+    right: 20px; /* Distance from the right edge */
+    top: 50%; /* Center vertically */
+    transform: translateY(-50%); /* Adjust for perfect vertical centering */
+    display: flex;
+    flex-direction: column;
+    gap: 15px; /* Space between vertical stat bars */
+    padding: 10px;
+    background-color: rgba(255, 255, 255, 0.8); /* Slightly transparent background */
+    border-radius: 10px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    z-index: 100; /* Ensure it's above other content */
+}
+
+.stat-bar-container.vertical-bar .stat-label {
+    width: auto; /* Allow label to take natural width */
+    text-align: center;
+}
+
+.stat-bar-container.vertical-bar .stat-bar {
+    width: 20px; /* Narrow width for vertical bar */
+    height: 150px; /* Taller height for vertical bar */
+    flex-direction: column-reverse; /* Ensure fill starts from bottom */
+}
+
+.stat-bar-container.vertical-bar .stat-fill {
+    width: 100%; /* Fill full width of the narrow bar */
+    height: 100%; /* Height will be controlled by JS */
+    bottom: 0; /* Start filling from the bottom */
+    left: 0;
+    transform-origin: bottom; /* Ensure scaling is from the bottom */
+}
+
+button {
+    padding: 10px 20px;
+    font-size: 1.2em;
+    cursor: pointer;
+    background-color: #32CD32; /* Lime green for buttons */
+    color: white;
+    border: none;
+    border-radius: 5px;
+    margin: 5px;
+    transition: background-color 0.3s ease;
+}
+
+button:hover {
+    background-color: #228B22; /* Darker green on hover */
+}
+
+#frog-container {
+    margin-bottom: 20px;
+    position: relative; /* For positioning eyes */
+    width: 150px; /* Same as frog-image width */
+    height: 150px; /* Same as frog-image height */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: grab;
+    transition: transform 0.15s ease, filter 0.15s ease;
+    touch-action: none;
+}
+
+#frog-body {
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    background-color: #556B2F; /* Dark olive green for frog body */
+    position: relative;
+}
+
+#frog-container:active {
+    cursor: grabbing;
+}
+
+#frog-container.frog-picked-up {
+    position: fixed;
+    margin-bottom: 0;
+    left: 0;
+    top: 0;
+    transform: translate(-50%, -50%);
+    z-index: 1001;
+    cursor: grabbing;
+    filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.25));
+}
+
+body.frog-dragging {
+    user-select: none;
+    touch-action: none;
+}
+
+body.food-dragging {
+    user-select: none;
+    touch-action: none;
+}
+
+#coin-display {
+    position: fixed;
+    left: 10px;
+    top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background-color: rgba(255, 255, 255, 0.85);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    z-index: 1200;
+}
+
+#difficulty-display {
+    position: fixed;
+    left: 50%;
+    top: 10px;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background-color: rgba(255, 255, 255, 0.85);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    z-index: 1200;
+}
+
+#level-display {
+    position: fixed;
+    right: 10px;
+    top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background-color: rgba(255, 255, 255, 0.85);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    z-index: 1200;
+}
+
+@media (max-width: 600px) {
+    body {
+        padding: 10px 0;
+    }
+
+    .game-screen {
+        padding: 14px;
+        width: 100%;
+        max-width: calc(100vw - 20px);
+    }
+
+    #stats {
+        font-size: 1em;
+        gap: 8px;
+    }
+
+    .stat-label {
+        width: 72px;
+    }
+
+    .stat-bar {
+        width: 120px;
+        height: 16px;
+    }
+
+    #frog-container {
+        width: 120px;
+        height: 120px;
+        margin-bottom: 12px;
+    }
+
+    #frog-body {
+        width: 120px;
+        height: 120px;
+    }
+
+    .eye {
+        width: 32px;
+        height: 32px;
+    }
+
+    .pupil {
+        width: 12px;
+        height: 12px;
+    }
+
+    #room-navigation {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px;
+        padding: 8px;
+        margin-top: 12px;
+        margin-bottom: 12px;
+    }
+
+    #room-navigation button {
+        padding: 8px 10px;
+        font-size: 1em;
+        margin: 0;
+    }
+
+    #interactive-elements-container {
+        left: 50%;
+        top: auto;
+        bottom: 12px;
+        transform: translateX(-50%);
+        flex-direction: row;
+        gap: 12px;
+        z-index: 1200;
+    }
+
+    #vertical-stats-container {
+        right: 50%;
+        top: 66px;
+        transform: translateX(50%);
+        flex-direction: row;
+        gap: 10px;
+        z-index: 1200;
+    }
+
+    .stat-bar-container.vertical-bar .stat-bar {
+        height: 110px;
+    }
+
+    #coin-display,
+    #difficulty-display,
+    #level-display {
+        padding: 5px 8px;
+        border-radius: 9px;
+        font-size: 0.95em;
+    }
+
+    #global-credits {
+        font-size: 0.7em;
+        max-width: 240px;
+    }
+}
+
+.eye {
+    position: absolute;
+    width: 40px;
+    height: 40px;
+    background-color: white;
+    border-radius: 50%;
+    border: 2px solid #333;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden; /* Keep pupil inside eye */
+}
+
+#eye-left {
+    top: 30px;
+    left: 20px;
+}
+
+#eye-right {
+    top: 30px;
+    right: 20px;
+}
+
+.pupil {
+    width: 15px;
+    height: 15px;
+    background-color: black;
+    border-radius: 50%;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    transition: transform 0.1s linear; /* Added for smooth movement */
+}
+
+#frog-mouth {
+    position: absolute;
+    bottom: 40px; /* Adjust position as needed */
+    left: 50%;
+    transform: translateX(-50%);
+    width: 40px;
+    height: 5px;
+    background-color: #333; /* Dark color for closed mouth */
+    border-radius: 2px;
+    transition: all 0.2s ease-in-out; /* Smooth transition for opening/closing */
+}
+
+#frog-mouth.mouth-open {
+    width: 60px;
+    height: 20px;
+    background-color: #A0522D; /* Saddle brown for inside mouth */
+    border-radius: 0 0 20px 20px; /* Curved bottom for open mouth */
+}
+
+#food-item {
+    width: 30px;
+    height: 30px;
+    background-color: #FF4500; /* OrangeRed for food */
+    border-radius: 50%;
+    cursor: grab;
+    position: absolute; /* Allow dragging */
+    bottom: 20px; /* Initial position */
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10; /* Ensure it's above other elements */
+    touch-action: none;
+}
+
+#soap-item {
+    width: 34px;
+    height: 48px;
+    background:
+        radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.95) 0 10%, transparent 11%),
+        radial-gradient(circle at 65% 35%, rgba(255, 255, 255, 0.85) 0 8%, transparent 9%),
+        linear-gradient(180deg, #f7f4ff 0%, #d7ccff 100%);
+    border: 2px solid #9b8ad6;
+    border-radius: 14px;
+    cursor: grab;
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55), 0 3px 8px rgba(0, 0, 0, 0.12);
+    touch-action: none;
+}
+
+#bathroom-room {
+    background-color: #e9f7ff;
+}
+
+#bathroom-room h2 {
+    color: #2f6d8a;
+}
+
+
+
+#furnace-item {
+    position: relative;
+    width: 72px;
+    height: 88px;
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 24%),
+        repeating-linear-gradient(
+            0deg,
+            #707070 0 8px,
+            #626262 8px 16px
+        ),
+        repeating-linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0.08) 0 8px,
+            rgba(0, 0, 0, 0.08) 8px 16px
+        );
+    border: 4px solid #323232;
+    border-radius: 4px;
+    cursor: pointer;
+    z-index: 5;
+    box-shadow:
+        inset 0 0 0 2px rgba(255, 255, 255, 0.12),
+        inset 0 -10px 14px rgba(0, 0, 0, 0.25),
+        0 4px 10px rgba(0, 0, 0, 0.2);
+}
+
+#furnace-item::before {
+    content: "";
+    position: absolute;
+    top: 10px;
+    left: 11px;
+    width: 42px;
+    height: 18px;
+    border: 3px solid #2b2b2b;
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.15), rgba(0, 0, 0, 0.15)),
+        #535353;
+    box-shadow:
+        inset 0 0 0 2px rgba(255, 255, 255, 0.08),
+        inset 0 -4px 6px rgba(0, 0, 0, 0.25);
+}
+
+#furnace-item::after {
+    content: "";
+    position: absolute;
+    left: 11px;
+    bottom: 10px;
+    width: 42px;
+    height: 26px;
+    border: 3px solid #2b2b2b;
+    background:
+        radial-gradient(circle at 50% 72%, #ffd36a 0 18%, transparent 19%),
+        radial-gradient(circle at 38% 78%, #ff9c3b 0 24%, transparent 25%),
+        radial-gradient(circle at 63% 78%, #ff6b2f 0 22%, transparent 23%),
+        linear-gradient(180deg, #2b180b 0%, #4b220d 45%, #1a0d06 100%);
+    box-shadow: inset 0 0 10px rgba(255, 140, 0, 0.35);
+}
+
+#furnace-item.furnace-burning {
+    box-shadow:
+        0 0 12px rgba(255, 120, 0, 0.65),
+        0 0 30px rgba(255, 69, 0, 0.45),
+        inset 0 0 0 2px rgba(255, 255, 255, 0.12),
+        inset 0 -10px 14px rgba(0, 0, 0, 0.25);
+}
+
+#furnace-item.furnace-burning::after {
+    height: 34px;
+    background:
+        radial-gradient(circle at 50% 25%, #fff1a8 0 16%, transparent 17%),
+        radial-gradient(circle at 28% 78%, #ffd36a 0 18%, transparent 19%),
+        radial-gradient(circle at 50% 65%, #ff9c3b 0 30%, transparent 31%),
+        radial-gradient(circle at 72% 78%, #ff6b2f 0 22%, transparent 23%),
+        linear-gradient(180deg, #3a1908 0%, #5b250e 45%, #230f07 100%);
+    box-shadow:
+        inset 0 0 14px rgba(255, 140, 0, 0.55),
+        0 0 10px rgba(255, 120, 0, 0.45);
+    animation: furnace-fire-flicker 0.35s infinite alternate;
+}
+
+@keyframes furnace-fire-flicker {
+    from {
+        transform: scaleY(1);
+        filter: brightness(1);
+    }
+    to {
+        transform: scaleY(1.08);
+        filter: brightness(1.18);
+    }
+}
+
+#interactive-elements-container {
+    position: fixed;
+    left: 20px; /* Distance from the left edge */
+    top: 50%; /* Center vertically */
+    transform: translateY(-50%); /* Adjust for perfect vertical centering */
+    display: flex;
+    flex-direction: column;
+    gap: 15px; /* Space between interactive elements */
+    padding: 10px;
+    background-color: rgba(255, 255, 255, 0.8); /* Slightly transparent background */
+    border-radius: 10px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    z-index: 100; /* Ensure it's above other content */
+}
+
+#window-item {
+    width: 58px;
+    height: 78px;
+    background:
+        linear-gradient(90deg, transparent 0 25px, #f5f5f5 25px 33px, transparent 33px 100%),
+        linear-gradient(180deg, transparent 0 35px, #f5f5f5 35px 43px, transparent 43px 100%),
+        linear-gradient(135deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.08) 45%, rgba(110, 190, 255, 0.18) 46%, rgba(168, 224, 255, 0.72) 100%);
+    border: 6px solid #d8d8d8;
+    border-radius: 3px;
+    cursor: pointer;
+    z-index: 5;
+    box-shadow:
+        inset 0 0 0 2px #8e8e8e,
+        inset 0 0 0 4px rgba(255, 255, 255, 0.75),
+        0 4px 8px rgba(0, 0, 0, 0.15);
+}
+
+#poop-item {
+    width: 30px;
+    height: 30px;
+    background-color: #8B4513; /* SaddleBrown for poop */
+    border-radius: 50%;
+    position: absolute;
+    cursor: pointer;
+    z-index: 5; /* Below food item, above frog */
+    display: none; /* Hidden by default */
+}
+
+#actions {
+    display: flex;
+    gap: 10px;
+}
+
+#room-navigation {
+    margin-top: 20px;
+    margin-bottom: 20px;
+    display: flex;
+    gap: 10px;
+    background-color: #7CFC00; /* Lawn green for navigation background */
+    padding: 10px;
+    border-radius: 8px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+}
+
+#room-navigation button {
+    background-color: #32CD32; /* Lime green for nav buttons */
+    color: white;
+    border: 1px solid #228B22;
+    padding: 8px 15px;
+    font-size: 1em;
+    border-radius: 5px;
+    transition: background-color 0.2s ease, transform 0.1s ease;
+}
+
+#room-navigation button:hover {
+    background-color: #228B22; /* Darker green on hover */
+    transform: translateY(-2px);
+}
+
+.room {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    padding: 20px;
+    background-color: #E0FFE0; /* Very light green for room background */
+    border-radius: 10px;
+    box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.1);
+    min-height: 200px; /* Ensure rooms have a minimum height */
+    box-sizing: border-box; /* Include padding in width/height */
+}
+
+#job-room {
+    background-color: #F0E68C; /* Khaki for job room */
+}
+
+#job-room button {
+    background-color: goldenrod; /* Goldenrod for work button */
+    color: white;
+    border: 1px solid #B8860B;
+}
+
+#job-room button:hover {
+    background-color: #DAA520; /* Darker goldenrod on hover */
+}
+
+.room h2 {
+    color: #228B22;
+    margin-bottom: 15px;
+}
+
+.room button {
+    margin-top: 10px;
+}
+
+.room.hidden {
+    display: none;
+}
+
+/* Death animation styles */
+#frog-body.frog-dead {
+    background-color: #6B5B5B; /* Dull brown/grey */
+    transform: scale(0.9); /* Slightly shrink */
+    transition: all 0.5s ease-in-out;
+}
+
+#frog-body.frog-dead .eye {
+    background-color: #A0A0A0; /* Greyish eyes */
+}
+
+#frog-body.frog-dead .pupil {
+    background-color: #333; /* Darker pupils */
+    width: 10px;
+    height: 10px;
+    transform: translate(-50%, -50%) rotate(45deg); /* Make pupils look like X's */
+    border-radius: 0; /* Square pupils for X effect */
+}
+
+#frog-body.frog-dead #frog-mouth {
+    height: 2px;
+    border-radius: 0;
+    background-color: #333;
+    transform: translateX(-50%) translateY(5px); /* Flat or slightly downturned mouth */
+}
+
+/* Tutorial Screen Styles */
+#tutorial-screen {
+    background-color: #E0FFE0; /* Light green background */
+    padding: 20px;
+    border-radius: 15px;
+    box-shadow: 0 0 20px rgba(0, 0, 0, 0.3);
+    width: min(760px, calc(100vw - 32px));
+    text-align: center;
+    color: #333;
+    z-index: 1000; /* Ensure it's on top */
+    position: relative;
+    top: auto;
+    left: auto;
+    transform: none;
+    max-height: none;
+    overflow: visible;
+    align-items: stretch;
+    justify-content: flex-start;
+}
+
+#tutorial-screen h1 {
+    color: #228B22;
+    margin-bottom: 20px;
+    font-size: 2.5em;
+}
+
+#tutorial-screen h2 {
+    color: #556B2F;
+    margin-top: 25px;
+    margin-bottom: 15px;
+    font-size: 1.8em;
+}
+
+#tutorial-screen p {
+    font-size: 1.1em;
+    line-height: 1.6;
+    margin-bottom: 15px;
+}
+
+#tutorial-screen ul {
+    list-style: none;
+    padding: 0;
+    margin: 0 auto 20px auto;
+    text-align: left;
+    max-width: 500px;
+}
+
+#tutorial-screen li {
+    margin-bottom: 10px;
+    font-size: 1.05em;
+}
+
+#tutorial-screen strong {
+    color: #32CD32;
+}
+
+#close-tutorial-button {
+    margin-top: 30px;
+    padding: 12px 25px;
+    font-size: 1.3em;
+    background-color: #32CD32;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+}
+
+#close-tutorial-button:hover {
+    background-color: #228B22;
+}
+
+/* Language Selection Screen Styles */
+#language-selection-screen {
+    background-color: #E0FFE0; /* Light green background */
+    padding: 40px;
+    border-radius: 15px;
+    box-shadow: 0 0 20px rgba(0, 0, 0, 0.3);
+    max-width: 500px;
+    text-align: center;
+    color: #333;
+    z-index: 1000; /* Ensure it's on top */
+    position: fixed; /* Position over other content */
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%); /* Center both horizontally and vertically */
+}
+
+#language-selection-screen h1 {
+    color: #228B22;
+    margin-bottom: 30px;
+    font-size: 2.5em;
+}
+
+#language-selection-screen button {
+    padding: 15px 30px;
+    font-size: 1.5em;
+    margin: 10px;
+    background-color: #32CD32;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+}
+
+#language-selection-screen button:hover {
+    background-color: #228B22;
+}
+
+/* ===== Layout fix: frog keeps its place when picked up ===== */
+#game-screen{position:relative;width:min(600px,calc(100vw - 40px))}
+#frog-slot{position:relative;width:150px;height:150px;margin-bottom:20px;flex:none}
+#frog-slot #frog-container{margin-bottom:0}
+#frog-slot.empty::after{content:"";position:absolute;inset:55px 10px 10px;border-radius:50%;background:radial-gradient(#2e7d32,#1b5e20);opacity:.35;box-shadow:inset 0 0 12px #000}
+#room-display{width:100%}
+.room{min-height:240px;position:relative;overflow:hidden}
+@media (max-width:600px){#frog-slot{width:120px;height:120px;margin-bottom:12px}}
+
+/* ===== Room textures ===== */
+.room::before{content:"";position:absolute;left:0;right:0;bottom:0;height:34%;background:var(--floor);border-top:5px solid rgba(0,0,0,.3);box-shadow:inset 0 14px 14px -10px rgba(0,0,0,.35)}
+.room>*{position:relative;z-index:1}
+.room h2{text-shadow:0 1px 0 rgba(255,255,255,.7)}
+#kitchen-room,#bathroom-room,#bedroom-room,#playroom-room,#job-room{background:var(--wall)}
+#kitchen-room,#game-screen[data-room="kitchen"]{--wall:repeating-linear-gradient(90deg,#fff3c4 0 22px,#ffe8a0 22px 44px);--floor:conic-gradient(#fafafa 25%,#c9c3b0 0 50%,#fafafa 0 75%,#c9c3b0 0) 0 0/40px 40px}
+#bathroom-room,#game-screen[data-room="bathroom"]{--wall:linear-gradient(rgba(255,255,255,.75) 2px,transparent 2px) 0 0/30px 30px,linear-gradient(90deg,rgba(255,255,255,.75) 2px,transparent 2px) 0 0/30px 30px,#bfe6f5;--floor:conic-gradient(#5aa9c4 25%,#3f8fab 0 50%,#5aa9c4 0 75%,#3f8fab 0) 0 0/32px 32px}
+#bedroom-room,#game-screen[data-room="bedroom"]{--wall:radial-gradient(circle,rgba(255,255,255,.55) 3px,transparent 4px) 0 0/26px 26px,#cdbff0;--floor:repeating-linear-gradient(90deg,transparent 0 58px,rgba(0,0,0,.25) 58px 60px),repeating-linear-gradient(0deg,#b9824f 0 14px,#ad7545 14px 28px)}
+#playroom-room,#game-screen[data-room="playroom"]{--wall:repeating-linear-gradient(135deg,#ffd6e7 0 18px,#d6f0ff 18px 36px);--floor:conic-gradient(#ff6b6b 25%,#ffd93d 0 50%,#6bcb77 0 75%,#4d96ff 0) 0 0/48px 48px}
+#job-room,#game-screen[data-room="job"]{--wall:repeating-linear-gradient(0deg,rgba(0,0,0,.06) 0 2px,transparent 2px 44px),#ece3a6;--floor:repeating-linear-gradient(45deg,#6d6d6d 0 6px,#777 6px 12px)}
+
+/* ===== Objects ===== */
+#food-item{width:36px;height:46px;border-radius:8px 8px 12px 12px;border:2px solid #6aa5bf;box-shadow:inset 5px 0 0 rgba(255,255,255,.55),0 4px 6px rgba(0,0,0,.2);
+background:radial-gradient(circle at 30% 60%,#222 0 2px,transparent 3px),radial-gradient(circle at 68% 42%,#222 0 2px,transparent 3px),radial-gradient(circle at 50% 78%,#222 0 2px,transparent 3px),rgba(190,235,255,.6)}
+#food-item::before{content:"";position:absolute;left:-4px;right:-4px;top:-11px;height:9px;background:#b5651d;border-radius:3px}
+#ball-item{width:44px;height:44px;border-radius:50%;margin-top:10px;cursor:grab;touch-action:none;z-index:1100;border:2px solid #333;box-shadow:0 4px 6px rgba(0,0,0,.25);
+background:radial-gradient(circle at 35% 30%,#fff 0 7%,transparent 8%),conic-gradient(#e63946 0 25%,#fff 0 50%,#457b9d 0 75%,#ffd166 0)}
+#food-item,#soap-item,#frog-container{will-change:rotate}
+
+/* ===== Frog life ===== */
+@keyframes breathe{50%{transform:scale(1.03,.97)}}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes land{0%{transform:scale(1.25,.7)}45%{transform:scale(.85,1.2)}100%{transform:scale(1)}}
+@keyframes hop{40%{transform:translateY(-45px) scale(.95,1.1)}100%{transform:none}}
+#frog-body{transform-origin:50% 100%}
+#frog-body:not(.frog-dead){animation:breathe 3s ease-in-out infinite}
+#frog-body:not(.frog-dead) .eye{animation:blink 4.5s infinite}
+#frog-container.frog-land #frog-body{animation:land .5s ease-out}
+#frog-container.frog-hop #frog-body{animation:hop .5s ease-out}
+
+/* ===== Compact Pou-style layout ===== */
+body{padding:10px 0}
+#game-screen{width:min(580px,calc(100vw - 20px));padding:12px}
+#top-bar{display:flex;gap:6px;justify-content:space-between;width:100%;margin-bottom:8px;font-size:.85em}
+#top-bar>div{position:static;transform:none;padding:4px 8px;box-shadow:none}
+#stats{display:grid;grid-template-columns:1fr 1fr;gap:5px 14px;margin-bottom:8px;font-size:.85em}
+#stats .stat-bar-container{gap:6px}
+#stats .stat-label{width:62px;font-size:.9em}
+#stats .stat-bar{width:110px;height:16px}
+#room-display{position:relative;width:100%}
+.room{min-height:290px;justify-content:flex-start;padding:10px 12px}
+.room h2{margin:0;font-size:1.1em;align-self:flex-start}
+.room button{position:absolute;left:12px;bottom:14px;margin:0;padding:6px 12px;font-size:.95em}
+#ball-item{position:absolute;left:150px;bottom:16px;margin:0}
+#frog-slot{position:absolute;left:calc(50% - 75px);bottom:78px;margin:0;z-index:3}
+#interactive-elements-container{position:absolute;inset:0;transform:none;padding:0;background:none;box-shadow:none;pointer-events:none;z-index:4}
+#window-item,#furnace-item{position:absolute;pointer-events:auto}
+#window-item{left:14px;top:40px}
+#furnace-item{right:14px;bottom:14px}
+#vertical-stats-container{position:absolute;right:10px;top:12px;transform:none;flex-direction:row;gap:8px;padding:5px 7px;z-index:4;font-size:.75em}
+#vertical-stats-container .stat-bar-container.vertical-bar{flex-direction:column;gap:2px}
+#vertical-stats-container .stat-bar-container.vertical-bar .stat-bar{height:90px;width:16px}
+#room-navigation{margin:8px 0 0;padding:6px;gap:6px;flex-wrap:wrap;justify-content:center}
+#room-navigation button{padding:6px 12px;font-size:.95em;margin:0}
+@media (max-width:600px){#frog-slot{left:calc(50% - 60px)}}
+
+/* ===== Jump scare: the real frog, zoomed ===== */
+#scare{position:fixed;inset:0;z-index:5000;display:none;background:#556B2F;overflow:hidden;pointer-events:none}
+#scare.on{display:block;animation:scare-bg .1s ease-out}
+@keyframes scare-bg{from{opacity:0}to{opacity:1}}
+.scare-frog{position:absolute;left:50%;top:calc(50% + var(--k,8) * 5px);width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;background:#556B2F;transform:scale(var(--k,8))}
+#scare.on .scare-frog{animation:scare-zoom .15s ease-out}
+@keyframes scare-zoom{from{transform:scale(.05)}to{transform:scale(var(--k,8))}}
+.sf-eye{position:absolute;top:30px;width:40px;height:40px;background:#fff;border:2px solid #333;border-radius:50%}
+.sf-eye.l{left:20px}.sf-eye.r{right:20px}
+.sf-eye i{position:absolute;left:50%;top:50%;width:19px;height:19px;margin:-9.5px 0 0 -9.5px;background:#000;border-radius:50%}
+.sf-mouth{position:absolute;bottom:40px;left:55px;width:40px;height:5px;background:#333;border-radius:2px}
+
+/* ===== Harder & more interactive ===== */
+#temperature-bar{position:relative}
+#temperature-bar::after{content:"";position:absolute;left:0;right:0;bottom:40%;height:40%;border-top:2px dashed #0a0;border-bottom:2px dashed #0a0;pointer-events:none;z-index:2}
+#bed-item{position:absolute;left:calc(50% - 135px);bottom:26px;width:270px;height:60px;border-radius:10px;background:linear-gradient(#f3f0ff 0 58%,#8b5a2b 58%);box-shadow:0 4px 6px rgba(0,0,0,.3)}
+#bed-item::before{content:"";position:absolute;right:10px;top:-14px;width:80px;height:30px;border-radius:50%;background:#fff;box-shadow:inset 0 -4px 0 #dcd6f5}
+#room-display.bed #frog-slot{bottom:62px}
+#room-display.bed #frog-body{transform-origin:50% 50%;rotate:90deg}
+#frog-body.frog-sleeping .eye{animation:none;transform:scaleY(.12);background:#333}
+#blanket-item{position:absolute;left:14px;bottom:16px;width:90px;height:46px;border-radius:8px;cursor:grab;touch-action:none;z-index:6;box-shadow:0 3px 5px rgba(0,0,0,.3);transition:width .2s,height .2s;
+background:repeating-linear-gradient(0deg,rgba(255,255,255,.28) 0 6px,transparent 6px 14px),repeating-linear-gradient(90deg,rgba(255,255,255,.28) 0 6px,transparent 6px 14px),#d94f70}
+#blanket-item.covering{left:calc(50% - 145px);bottom:36px;width:150px;height:175px;border-radius:12px 40px 40px 12px}
+.job-fly{position:absolute;width:16px;height:12px;border-radius:50%;background:#222;cursor:crosshair;z-index:7;transition:left 1.1s ease-in-out,top 1.1s ease-in-out}
+.job-fly::before{content:"";position:absolute;left:-2px;top:-7px;width:14px;height:9px;border-radius:50%;background:rgba(255,255,255,.85);animation:wing .08s infinite alternate}
+.job-fly::after{content:"";position:absolute;inset:-12px}
+@keyframes wing{to{transform:scaleY(.3)}}
+.tongue{position:fixed;height:8px;margin-top:-4px;background:#e0607e;border-radius:4px;transform-origin:0 50%;z-index:1200;pointer-events:none;animation:tongue .18s ease-out}
+@keyframes tongue{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+
+/* ===== FULL SCREEN: the scene scales with the window (--s / --u / --h set from JS) ===== */
+:root{--s:1;--u:1px;--h:1}
+html,body{height:100%}
+body{padding:0;background:#0c1a33}
+body:has(#game-screen:not(.hidden)){overflow:hidden}
+#game-screen{width:100vw;max-width:none;height:100vh;margin:0;padding:10px 16px;border:none;border-radius:0;box-shadow:none;justify-content:flex-start}
+#top-bar,#stats,#room-navigation{zoom:var(--h)}
+#room-display{display:flex;flex:1;min-height:0}
+.room{flex:1;min-height:0;height:auto}
+.room h2{font-size:calc(18 * var(--u))}
+#frog-slot{width:calc(150 * var(--u));height:calc(150 * var(--u));left:calc(50% - 75 * var(--u));bottom:calc(78 * var(--u))}
+#room-display.bed #frog-slot{bottom:calc(62 * var(--u))}
+#frog-slot.empty::after{inset:calc(55 * var(--u)) calc(10 * var(--u)) calc(10 * var(--u))}
+#frog-container{width:calc(150 * var(--u));height:calc(150 * var(--u));margin:0;display:block}
+#frog-body{position:absolute;left:50%;bottom:0;margin-left:-75px;width:150px;height:150px;scale:var(--s)}
+#room-display.bed #frog-body{top:50%;bottom:auto;margin-top:-75px}
+#frog-body .eye{width:40px;height:40px}
+#frog-body .pupil{width:15px;height:15px}
+#food-item{width:calc(36 * var(--u));height:calc(46 * var(--u));bottom:calc(20 * var(--u))}
+#food-item::before{left:calc(-4 * var(--u));right:calc(-4 * var(--u));top:calc(-11 * var(--u));height:calc(9 * var(--u))}
+#soap-item{width:calc(34 * var(--u));height:calc(48 * var(--u));bottom:calc(12 * var(--u))}
+#ball-item{width:calc(44 * var(--u));height:calc(44 * var(--u));left:calc(150 * var(--u));bottom:calc(16 * var(--u))}
+#blanket-item{left:calc(14 * var(--u));bottom:calc(16 * var(--u));width:calc(90 * var(--u));height:calc(46 * var(--u))}
+#blanket-item.covering{left:calc(50% - 145 * var(--u));bottom:calc(36 * var(--u));width:calc(150 * var(--u));height:calc(175 * var(--u))}
+#bed-item{left:calc(50% - 135 * var(--u));bottom:calc(26 * var(--u));width:calc(270 * var(--u));height:calc(60 * var(--u))}
+#bed-item::before{right:calc(10 * var(--u));top:calc(-14 * var(--u));width:calc(80 * var(--u));height:calc(30 * var(--u))}
+#poop-item{width:calc(30 * var(--u));height:calc(30 * var(--u))}
+#window-item{left:calc(14 * var(--u));top:calc(40 * var(--u));transform:scale(var(--s));transform-origin:0 0}
+#furnace-item{right:calc(14 * var(--u));bottom:calc(14 * var(--u));transform:scale(var(--s));transform-origin:100% 100%}
+#vertical-stats-container{right:calc(10 * var(--u));top:calc(12 * var(--u));transform:scale(var(--s));transform-origin:100% 0}
+.job-fly{scale:var(--s)}
+.tongue{height:calc(8 * var(--u));margin-top:calc(-4 * var(--u))}
+#fs-btn{position:fixed;left:10px;bottom:10px;z-index:3000;padding:2px 10px;margin:0;font-size:1.3em;background:rgba(0,0,0,.4);border-radius:8px}
+
+/* ===== MENU: night pond ===== */
+#menu-bg{position:fixed;inset:0;z-index:0;overflow:hidden;--pw:min(44vmin,460px);--fz:min(24vmin,260px);
+background:linear-gradient(#0b1233 0,#1f2a6b 26%,#5b3f8f 38%,#f08a7d 45%,#0e5a66 45%,#062e3a 100%)}
+body:has(#game-screen:not(.hidden)) #menu-bg{display:none}
+#menu-bg *{pointer-events:none}
+.mb-stars{position:absolute;left:0;right:0;top:0;height:42%;animation:twinkle 3s ease-in-out infinite alternate;background-size:200px 180px;
+background-image:radial-gradient(1.5px 1.5px at 20px 30px,#fff,transparent),radial-gradient(1px 1px at 90px 70px,#fff,transparent),radial-gradient(2px 2px at 160px 20px,#ffe9a8,transparent),radial-gradient(1px 1px at 130px 120px,#fff,transparent),radial-gradient(1.5px 1.5px at 60px 150px,#cfe,transparent)}
+@keyframes twinkle{from{opacity:.4}to{opacity:1}}
+.mb-moon{position:absolute;top:7%;right:12%;width:13vmin;height:13vmin;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fffbe6,#f3e7b5 70%,#d9c98a);box-shadow:0 0 6vmin 2vmin rgba(255,246,200,.4);animation:moon 5s ease-in-out infinite alternate}
+@keyframes moon{to{box-shadow:0 0 9vmin 3vmin rgba(255,246,200,.6)}}
+.mb-cloud{position:absolute;height:5vmin;width:18vmin;border-radius:99px;background:rgba(255,255,255,.13);box-shadow:5vmin -2vmin 0 1vmin rgba(255,255,255,.13),10vmin 0 0 0 rgba(255,255,255,.13);animation:drift 70s linear infinite}
+.mb-cloud.c1{top:10%;animation-delay:-20s}.mb-cloud.c2{top:22%;animation-duration:95s;animation-delay:-60s}
+@keyframes drift{from{transform:translateX(-40vmin)}to{transform:translateX(130vw)}}
+.mb-hills{position:absolute;left:0;right:0;top:calc(45% - 9vmin);height:9vmin;background:radial-gradient(ellipse 28% 100% at 12% 100%,#0a2a1e 97%,transparent),radial-gradient(ellipse 30% 75% at 52% 100%,#0c3524 97%,transparent),radial-gradient(ellipse 26% 90% at 88% 100%,#0a2a1e 97%,transparent)}
+.mb-water{position:absolute;left:0;right:0;top:45%;bottom:0;background:repeating-linear-gradient(180deg,rgba(255,255,255,.05) 0 2px,transparent 2px 26px);animation:shimmer 7s linear infinite}
+@keyframes shimmer{to{background-position:0 26px}}
+.mb-glow{position:absolute;right:calc(12% + 2vmin);top:0;width:9vmin;height:60%;background:linear-gradient(rgba(255,246,200,.35),transparent);filter:blur(3px);animation:glowflick 3s ease-in-out infinite alternate}
+@keyframes glowflick{from{opacity:.5;transform:scaleX(.8)}to{opacity:1;transform:scaleX(1.1)}}
+.mb-pad{position:absolute;bottom:12%;width:var(--pw);height:calc(var(--pw) * .34);border-radius:50%;background:radial-gradient(ellipse at 40% 35%,#6fd860,#2f9a45 65%,#1f6f35);-webkit-mask:conic-gradient(from 95deg at 50% 55%,transparent 0 26deg,#000 26deg);mask:conic-gradient(from 95deg at 50% 55%,transparent 0 26deg,#000 26deg);animation:padbob 4s ease-in-out infinite alternate}
+.mb-pad.p1{left:calc(16% - var(--pw) / 2)}
+.mb-pad.p2{left:calc(78% - var(--pw) / 2);animation-delay:-2s}
+@keyframes padbob{from{transform:translateY(0) rotate(-1deg)}to{transform:translateY(.8vmin) rotate(1deg)}}
+.mf-wrap{position:absolute;bottom:calc(12% + var(--pw) * .17 - var(--fz) * .06);width:var(--fz);height:var(--fz);margin-left:calc(var(--fz) / -2);animation:mfx 14s infinite}
+@keyframes mfx{0%,20%{left:16%}28%,70%{left:78%}78%,100%{left:16%}}
+.mf-hop{width:100%;height:100%;animation:mfy 14s infinite}
+@keyframes mfy{0%,20%{transform:none}24%{transform:translateY(-95%)}28%,70%{transform:none}74%{transform:translateY(-95%)}78%,100%{transform:none}}
+.mf{position:relative;width:100%;height:100%;font-size:calc(var(--fz) / 150);transform-origin:50% 100%;animation:mfsq 14s infinite}
+@keyframes mfsq{0%,17%,31%,67%,81%,100%{transform:none}19.5%,69.5%{transform:scale(1.14,.82)}24%,74%{transform:scale(.88,1.14)}28%,78%{transform:scale(1.16,.8)}}
+.mf-body{position:absolute;left:0;top:0;width:150em;height:150em;border-radius:50%;background:radial-gradient(circle at 35% 28%,#7f9a45,#556B2F 55%,#3f5222);box-shadow:inset 0 -6em 10em rgba(0,0,0,.25),0 0 6em rgba(150,255,150,.15);transform-origin:50% 100%;animation:breathe 3s ease-in-out infinite}
+.mf-eye{position:absolute;top:30em;width:40em;height:40em;background:#fff;border:2em solid #333;border-radius:50%;overflow:hidden;animation:blink 4.5s infinite}
+.mf-eye.l{left:20em}.mf-eye.r{right:20em}
+.mf-eye i{position:absolute;left:50%;top:50%;width:17em;height:17em;margin:-8.5em 0 0 -8.5em;background:#111;border-radius:50%}
+.mf-mouth{position:absolute;bottom:40em;left:50%;width:40em;height:5em;margin-left:-20em;background:#333;border-radius:2em;animation:croak 7s infinite}
+@keyframes croak{0%,38%,48%,100%{height:5em;width:40em;margin-left:-20em;border-radius:2em}42%{height:20em;width:48em;margin-left:-24em;border-radius:0 0 20em 20em;background:#4a1616}}
+#mb-fx i{position:absolute;display:block;border-radius:50%}
+#mb-fx .bub{bottom:-20px;border:1.5px solid rgba(190,240,255,.55);background:rgba(255,255,255,.08);animation:rise var(--d) linear infinite;animation-delay:var(--dl)}
+@keyframes rise{from{transform:translate(0,0);opacity:0}10%{opacity:1}to{transform:translate(var(--dx),-55vh);opacity:0}}
+#mb-fx .ff{width:6px;height:6px;background:#eaff8a;box-shadow:0 0 10px 4px rgba(220,255,120,.7);animation:ffly var(--d) ease-in-out infinite alternate,fglow 2.2s ease-in-out infinite alternate;animation-delay:var(--dl)}
+@keyframes ffly{to{transform:translate(var(--dx),var(--dy))}}
+@keyframes fglow{from{opacity:.15}to{opacity:1}}
+
+/* menu panels */
+.game-screen:not(#game-screen){position:relative;z-index:1;margin:7vh auto 0;width:fit-content;min-width:min(420px,90vw);max-width:94vw;padding:26px 38px;color:#eaffd9;border:4px solid #c9f27a;border-radius:28px;
+background:linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,.02)),repeating-linear-gradient(45deg,rgba(255,255,255,.04) 0 10px,transparent 10px 20px),rgba(18,70,48,.78);
+box-shadow:0 14px 44px rgba(0,0,0,.5),inset 0 0 0 3px rgba(0,0,0,.18);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.game-screen:not(#game-screen):not(.hidden){animation:panelin .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes panelin{from{opacity:0;transform:translateY(30px) scale(.9)}to{opacity:1;transform:none}}
+.game-screen:not(#game-screen) h1{color:#fff7b0;text-shadow:0 3px 0 #2a6a1f,0 0 18px rgba(255,255,150,.5);font-size:clamp(2em,5vw,3.2em);letter-spacing:1px;animation:titlebob 3s ease-in-out infinite}
+#welcome-screen h1{font-size:clamp(2.6em,9vw,5em)}
+@keyframes titlebob{50%{transform:translateY(-6px) rotate(-1.2deg)}}
+.game-screen:not(#game-screen) h2{color:#d6ff8a}
+.game-screen:not(#game-screen) strong{color:#fff7b0}
+.game-screen:not(#game-screen) button{padding:12px 36px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35);border:3px solid #1f6b1c;border-radius:999px;
+background:radial-gradient(ellipse at 35% 25%,#b8f46b,#4cbf3c 60%,#2f8f2a);box-shadow:0 5px 0 #1a5a18,0 8px 14px rgba(0,0,0,.35);transition:transform .15s,box-shadow .15s}
+.game-screen:not(#game-screen) button:hover{transform:translateY(-3px) scale(1.06) rotate(-1deg);background:radial-gradient(ellipse at 35% 25%,#d4ff8a,#5fd44c 60%,#37a132)}
+.game-screen:not(#game-screen) button:active{transform:translateY(3px);box-shadow:0 2px 0 #1a5a18}
+#play-button{font-size:1.8em;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 5px 0 #1a5a18,0 0 28px 8px rgba(190,255,110,.6)}}
+#difficulty{font-size:1.1em;padding:8px 12px;border-radius:12px;border:3px solid #1f6b1c;background:#f3ffd6;color:#234}
+#tutorial-screen{max-width:min(760px,94vw);max-height:86vh;overflow:auto;text-align:left;align-items:flex-start}
+#global-credits{color:rgba(255,255,255,.55)}
+
+/* ===== Realistic poop pile ===== */
+#poop-item{width:calc(38 * var(--u));height:calc(34 * var(--u));border-radius:0;transition:filter .15s;
+background:
+radial-gradient(ellipse 16% 8% at 42% 12%,rgba(255,228,185,.55),transparent),
+radial-gradient(ellipse 18% 9% at 36% 44%,rgba(255,228,185,.45),transparent),
+radial-gradient(ellipse 22% 10% at 30% 76%,rgba(255,228,185,.4),transparent),
+radial-gradient(ellipse closest-side,#8c5b2e 0,#74481f 70%,#3f2310 95%,transparent 100%) 50% 0/44% 34% no-repeat,
+radial-gradient(ellipse closest-side,#855429 0,#6c411c 70%,#3b200e 95%,transparent 100%) 50% 38%/70% 38% no-repeat,
+radial-gradient(ellipse closest-side,#7e4f25 0,#653b19 70%,#371e0c 95%,transparent 100%) 50% 100%/100% 46% no-repeat}
+#poop-item:hover{filter:brightness(1.15)}
+#poop-item::before{content:"";position:absolute;left:44%;top:-14%;width:16%;height:24%;background:linear-gradient(120deg,#8c5b2e,#4b2a13);border-radius:50% 50% 50% 0;rotate:20deg}
+#poop-item::after{content:"";position:absolute;left:-8%;right:-8%;bottom:-8%;height:26%;background:radial-gradient(ellipse closest-side,rgba(0,0,0,.4),transparent);z-index:-1}
+
+/* ===== Frog legs & walking ===== */
+#frog-container{position:relative}
+#frog-slot{bottom:calc(96 * var(--u))}
+.leg{position:absolute;bottom:calc(-22 * var(--u));width:calc(26 * var(--u));height:calc(36 * var(--u));background:#556B2F;box-shadow:inset calc(-5 * var(--u)) 0 0 rgba(0,0,0,.14);border-radius:calc(13 * var(--u)) calc(13 * var(--u)) calc(8 * var(--u)) calc(8 * var(--u));transform-origin:50% 15%}
+.leg.l{left:calc(50% - 46 * var(--u))}
+.leg.r{left:calc(50% + 20 * var(--u))}
+.leg i{position:absolute;left:calc(-16 * var(--u));bottom:calc(-5 * var(--u));width:calc(58 * var(--u));height:calc(18 * var(--u));border-radius:50% 50% 40% 40%;background:#556B2F;box-shadow:inset 0 calc(-4 * var(--u)) 0 rgba(0,0,0,.2),0 calc(3 * var(--u)) calc(3 * var(--u)) rgba(0,0,0,.25)}
+.leg i::before,.leg i::after{content:"";position:absolute;bottom:calc(-2 * var(--u));width:calc(18 * var(--u));height:calc(15 * var(--u));border-radius:50%;background:#556B2F;box-shadow:inset 0 calc(-4 * var(--u)) 0 rgba(0,0,0,.2)}
+.leg i::before{left:calc(-5 * var(--u))}
+.leg i::after{right:calc(-5 * var(--u))}
+#frog-container:has(.frog-dead) .leg,#frog-container:has(.frog-dead) .leg i,#frog-container:has(.frog-dead) .leg i::before,#frog-container:has(.frog-dead) .leg i::after{background:#6B5B5B}
+#room-display.bed .leg{rotate:90deg}
+#room-display.bed .leg.l{transform-origin:calc(46 * var(--u)) calc(-61 * var(--u))}
+#room-display.bed .leg.r{transform-origin:calc(-20 * var(--u)) calc(-61 * var(--u))}
+@keyframes step{0%,100%{transform:none}25%{transform:translateY(calc(-8 * var(--u))) rotate(-16deg)}75%{transform:rotate(10deg)}}
+@keyframes waddle{0%,50%,100%{translate:0 0}25%,75%{translate:0 calc(-5 * var(--u))}}
+#frog-container.walking{animation:waddle .4s linear infinite}
+#frog-container.walking .leg.l{animation:step .4s ease-in-out infinite}
+#frog-container.walking .leg.r{animation:step .4s ease-in-out infinite .2s}
+@keyframes legjump{40%{transform:translateY(calc(-45 * var(--u))) scaleY(1.25)}100%{transform:none}}
+#frog-container.frog-hop .leg{animation:legjump .5s ease-out}
+@keyframes dangle{from{transform:rotate(-20deg)}to{transform:rotate(20deg)}}
+#frog-container.frog-picked-up .leg{animation:dangle .35s ease-in-out infinite alternate;transform-origin:50% 5%}
+#frog-container.frog-picked-up .leg.r{animation-delay:-.17s}
+#frog-body .pupil{transition:transform .12s ease-out}
+
+/* ===== Menu frog legs ===== */
+.mf-leg{position:absolute;bottom:-22em;width:26em;height:36em;background:#556B2F;box-shadow:inset -5em 0 0 rgba(0,0,0,.14);border-radius:13em 13em 8em 8em;transform-origin:50% 15%;animation:mflegs 14s infinite}
+.mf-leg.l{left:29em}.mf-leg.r{left:95em}
+.mf-leg i{position:absolute;left:-16em;bottom:-5em;width:58em;height:18em;border-radius:50% 50% 40% 40%;background:#556B2F;box-shadow:inset 0 -4em 0 rgba(0,0,0,.2),0 3em 3em rgba(0,0,0,.25)}
+.mf-leg i::before,.mf-leg i::after{content:"";position:absolute;bottom:-2em;width:18em;height:15em;border-radius:50%;background:#556B2F;box-shadow:inset 0 -4em 0 rgba(0,0,0,.2)}
+.mf-leg i::before{left:-5em}
+.mf-leg i::after{right:-5em}
+@keyframes mflegs{0%,17%,31%,67%,81%,100%{transform:none}19.5%,69.5%{transform:scaleY(.65)}24%,74%{transform:translateY(8em) scaleY(1.35)}28%,78%{transform:scaleY(.6)}}
+
+/* ===== No text selection / native dragging anywhere ===== */
+html,body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
+::selection{background:transparent}
+#food-item,#soap-item{touch-action:none;cursor:grab}
+body.food-dragging,body.food-dragging *,body.frog-dragging,body.frog-dragging *{cursor:grabbing!important}
+
+/* ===== 5th need + toilet ===== */
+#toilet-fill{background-color:#b5651d}
+#toilet-bar.low{animation:lowflash .5s ease-in-out infinite alternate}
+@keyframes lowflash{to{box-shadow:0 0 8px 3px rgba(255,80,40,.9)}}
+#stats{grid-template-columns:repeat(3,auto);justify-content:center}
+#toilet-item{--t:calc(1.55 * var(--u));position:absolute;left:17%;bottom:calc(34% - 18 * var(--u));width:calc(104 * var(--t));height:calc(118 * var(--t));z-index:2}
+#toilet-item>div{position:absolute}
+#toilet-item::before{content:"";position:absolute;left:8%;top:-4%;width:84%;height:70%;background:radial-gradient(ellipse at 50% 40%,rgba(0,0,0,.22),transparent 70%);z-index:-1}
+#toilet-item::after{content:"";position:absolute;left:4%;right:4%;bottom:-6%;height:14%;background:radial-gradient(ellipse closest-side,rgba(0,0,0,.35),transparent);z-index:-1}
+.t-tank{left:calc(20 * var(--t));top:0;width:calc(64 * var(--t));height:calc(52 * var(--t));background:linear-gradient(90deg,#f4f8fa,#dfe9ee);border:calc(2 * var(--t)) solid #b3c2ca;border-radius:calc(8 * var(--t));box-shadow:0 calc(3 * var(--t)) calc(4 * var(--t)) rgba(0,0,0,.2)}
+.t-tank::before{content:"";position:absolute;left:calc(6 * var(--t));top:calc(6 * var(--t));width:calc(14 * var(--t));height:calc(7 * var(--t));border-radius:calc(4 * var(--t));background:linear-gradient(#e8e8e8,#9a9a9a)}
+.t-tank::after{content:"";position:absolute;left:50%;margin-left:calc(-5 * var(--t));top:calc(-26 * var(--t));width:calc(10 * var(--t));height:calc(26 * var(--t));background:linear-gradient(90deg,#c9d2d8,#fff,#c9d2d8);border-radius:calc(3 * var(--t)) calc(3 * var(--t)) 0 0}
+.t-bowl{left:calc(10 * var(--t));top:calc(66 * var(--t));width:calc(84 * var(--t));height:calc(34 * var(--t));background:linear-gradient(90deg,#e6eef2,#fff 40%,#d9e4ea);border:calc(2 * var(--t)) solid #b3c2ca;border-radius:0 0 50% 50% / 0 0 100% 100%}
+.t-seat{left:0;top:calc(56 * var(--t));width:calc(104 * var(--t));height:calc(24 * var(--t));background:radial-gradient(ellipse at 50% 40%,#2b6f86 0 38%,#fafafa 40%);border:calc(2 * var(--t)) solid #b3c2ca;border-radius:50%}
+.t-base{left:calc(32 * var(--t));top:calc(98 * var(--t));width:calc(40 * var(--t));height:calc(20 * var(--t));background:linear-gradient(90deg,#d9e4ea,#fff,#d9e4ea);border:calc(2 * var(--t)) solid #b3c2ca;border-radius:calc(4 * var(--t)) calc(4 * var(--t)) calc(8 * var(--t)) calc(8 * var(--t))}
+@keyframes spin{to{rotate:360deg}}
+#toilet-item.flush .t-seat::after{content:"";position:absolute;inset:14% 24%;border-radius:50%;background:conic-gradient(#8fd8ff,#e8f8ff,#8fd8ff,#e8f8ff,#8fd8ff);animation:spin 1.2s linear;opacity:.9}
+#toilet-item.flush{animation:shake .12s 6}
+@keyframes shake{50%{translate:calc(2 * var(--u)) 0}}
+@keyframes strain{from{translate:0 0}to{translate:calc(2 * var(--u)) 0}}
+#frog-body.frog-straining{animation:strain .22s ease-in-out infinite alternate}
+#frog-body.frog-straining .eye{animation:none;transform:scaleY(.5)}
+
+/* ===== Intro (replaces the tutorial) ===== */
+#tutorial-screen.game-screen{max-width:min(900px,94vw);max-height:none;overflow:visible;align-items:center;text-align:center;background:none;border:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;margin-top:16vh;padding:20px}
+#tutorial-screen:not(.hidden)::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 55%,rgba(0,0,15,.78),rgba(0,0,8,.96));animation:introbg 1.6s ease-out}
+@keyframes introbg{from{opacity:0}to{opacity:1}}
+.intro-line{margin:.45em 0;font-size:clamp(1.2em,3vw,2em);color:#f1eefc;text-shadow:0 0 14px rgba(190,170,255,.45);letter-spacing:.5px;opacity:0;animation:introline 1.8s ease forwards;animation-delay:var(--d)}
+@keyframes introline{from{opacity:0;transform:translateY(8px);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+.intro-line.warn{color:#ff9b9b;text-shadow:0 0 16px rgba(255,60,60,.6);animation:introline 1.8s ease forwards,warnpulse 2.6s ease-in-out infinite;animation-delay:calc(var(--i) * 2.2s + .6s),calc(var(--i) * 2.2s + 2.4s)}
+@keyframes warnpulse{50%{opacity:.45}}
+#tutorial-screen #close-tutorial-button{margin-top:1.6em;opacity:0;animation:introline 1.4s ease forwards;animation-delay:var(--d);background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.5);color:#fff;box-shadow:none;text-shadow:none}
+#tutorial-screen #close-tutorial-button:hover{background:rgba(255,255,255,.18);box-shadow:0 0 22px rgba(190,170,255,.5)}
+#tutorial-screen.skip .intro-line,#tutorial-screen.skip #close-tutorial-button{animation-delay:0s!important;animation-duration:.35s!important}
+
+/* ===== Achievements ===== */
+#ach-open-button{margin-top:.8em}
+#achievements-screen.game-screen{margin-top:4vh;max-width:96vw}
+#ach-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;width:min(900px,88vw);max-height:50vh;overflow:auto;padding:4px;margin:.6em 0}
+.ach-card{display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:14px;text-align:left;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.18)}
+.ach-card.on{border-color:#ffd54a;background:rgba(255,213,74,.13)}
+.ach-card.off{opacity:.72}
+.ach-card b{display:block;color:#fff7b0}
+.ach-card span{font-size:.85em;color:#dfeed0}
+.ach-ico{font-size:1.7em}
+.ach-buttons{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+#ach-note{color:#ffd0a0;min-height:1em}
+#consent-bar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:4000;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;max-width:92vw;padding:12px 18px;border-radius:16px;background:rgba(12,20,40,.95);border:2px solid #c9f27a;color:#eef;box-shadow:0 8px 24px rgba(0,0,0,.5);font-size:.95em}
+#consent-bar button{padding:6px 18px;margin:0;border-radius:999px;border:2px solid #c9f27a;background:rgba(201,242,122,.15);color:#fff}
+#consent-bar button:hover{background:rgba(201,242,122,.35)}
+#ach-toasts{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:4500;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.ach-toast{display:flex;align-items:center;gap:12px;padding:10px 20px;border-radius:14px;background:rgba(20,30,50,.94);border:2px solid #ffd54a;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.5);position:relative;animation:toastpop .65s cubic-bezier(.2,1.6,.4,1),toastglow .9s ease-out,toastout .5s ease-in 3.9s forwards}
+.ach-toast small{display:block;color:#ffd54a;font-size:.75em;letter-spacing:.5px;text-transform:uppercase}
+.ach-toast b{font-size:1.1em}
+@keyframes toastpop{0%{opacity:0;transform:scale(.15) translateY(80px) rotate(-8deg)}55%{opacity:1;transform:scale(1.2) translateY(-10px) rotate(2deg)}78%{transform:scale(.95) rotate(-1deg)}100%{transform:none}}
+@keyframes toastglow{0%{box-shadow:0 0 0 0 rgba(255,213,74,.95),0 6px 20px rgba(0,0,0,.5)}100%{box-shadow:0 0 0 38px rgba(255,213,74,0),0 6px 20px rgba(0,0,0,.5)}}
+.ach-toast .ach-ico{animation:trophy .9s ease-out}
+@keyframes trophy{0%{transform:scale(0) rotate(-180deg)}60%{transform:scale(1.5) rotate(15deg)}100%{transform:none}}
+.ach-toast .spark{position:absolute;left:30px;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#ffd54a;box-shadow:0 0 8px 2px rgba(255,213,74,.9);animation:spark .85s ease-out forwards}
+@keyframes spark{from{transform:translate(0,0) scale(1);opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(0);opacity:0}}
+@keyframes toastout{to{opacity:0;transform:translateY(-20px)}}
+
+/* ===== Full-bleed room texture (no green edges) ===== */
+#game-screen{background:var(--wall,#90EE90)}
+#game-screen::before{content:"";position:absolute;left:0;right:0;bottom:0;top:var(--floorY,66%);background:var(--floor);border-top:5px solid rgba(0,0,0,.3);box-shadow:inset 0 14px 14px -10px rgba(0,0,0,.35);z-index:0;pointer-events:none}
+#game-screen .room{background:none;border:none;box-shadow:none;border-radius:0}
+#global-credits{text-shadow:0 1px 2px rgba(0,0,0,.6);color:rgba(255,255,255,.8)}
+#game-screen .room::before{display:none}
+#top-bar,#stats,#room-navigation{position:relative;z-index:2}
+#stats{background:rgba(255,255,255,.62);border-radius:14px;padding:6px 16px;width:fit-content;align-self:center}
+
+/* ===== Slip on poop + quantum tunnelling ===== */
+#poop-item.squashed{transform:scale(1.8,.3);transform-origin:50% 100%;transition:transform .25s ease-in}
+@keyframes slip{0%{translate:0 0;rotate:0deg}22%{translate:calc(var(--u) * -30) calc(var(--u) * -80);rotate:-130deg}52%{translate:calc(var(--u) * -62) calc(var(--u) * 6);rotate:-210deg}66%{translate:calc(var(--u) * -66) calc(var(--u) * -16);rotate:-188deg}100%{translate:calc(var(--u) * -70) 0;rotate:-180deg}}
+#frog-container.slipping{animation:slip 1.3s ease-out forwards}
+@keyframes tunnel{0%{opacity:1;filter:none}15%{opacity:.25;filter:hue-rotate(90deg) blur(1px);translate:calc(var(--u) * -8) 0}28%{opacity:1;filter:none;translate:calc(var(--u) * 5) 0}42%{opacity:.2;filter:hue-rotate(200deg) contrast(2);translate:calc(var(--u) * 8) 0}58%{opacity:.9;filter:invert(1);translate:0 0}75%{opacity:.15;filter:blur(3px) hue-rotate(280deg);scale:1.1}100%{opacity:0;filter:blur(10px);scale:1.4}}
+#frog-container.tunneling{animation:tunnel 1.7s linear forwards}
+.qring{position:fixed;width:80px;height:80px;margin:-40px;border-radius:50%;border:3px solid #b388ff;box-shadow:0 0 30px 8px rgba(179,136,255,.8),inset 0 0 20px rgba(179,136,255,.6);animation:qring 1.2s ease-out forwards;pointer-events:none;z-index:1300}
+@keyframes qring{from{transform:scale(0);opacity:.95}to{transform:scale(6);opacity:0}}
+
+/* ===== The poop lies BEHIND the frog's feet, so he can really stand on it ===== */
+#poop-item{z-index:2}
+#poop-item.stepped{transform:scale(1.25,.7);transform-origin:50% 100%;transition:transform .12s ease-out}
+
+/* ===== Wood + furnace explosion (stop-motion, "To Be Continued") ===== */
+#wood-item{position:absolute;pointer-events:auto;right:calc(108 * var(--u));bottom:calc(14 * var(--u));width:calc(56 * var(--u));height:calc(50 * var(--u));cursor:grab;touch-action:none}
+#wood-item i,.log-drag{display:block;position:absolute;width:calc(52 * var(--u));height:calc(17 * var(--u));border-radius:calc(8 * var(--u)) calc(6 * var(--u)) calc(6 * var(--u)) calc(8 * var(--u));background:linear-gradient(rgba(255,255,255,.18),transparent 40%),repeating-linear-gradient(90deg,#6b4423 0 6px,#5a371b 6px 9px);box-shadow:inset 0 calc(-3 * var(--u)) 0 rgba(0,0,0,.25),0 calc(2 * var(--u)) calc(3 * var(--u)) rgba(0,0,0,.3)}
+#wood-item i::after,.log-drag::after{content:"";position:absolute;right:calc(-1 * var(--u));top:calc(1 * var(--u));width:calc(15 * var(--u));height:calc(15 * var(--u));border-radius:50%;background:radial-gradient(circle,#e3b878 0 22%,#b98040 24% 42%,#dcae6d 44% 60%,#9a6428 62%)}
+#wood-item i:nth-child(1){left:0;bottom:0}
+#wood-item i:nth-child(2){left:calc(4 * var(--u));bottom:calc(16 * var(--u))}
+#wood-item i:nth-child(3){left:calc(1 * var(--u));bottom:calc(32 * var(--u))}
+#wood-item:hover i{filter:brightness(1.12)}
+.log-drag{position:fixed;margin:calc(-8 * var(--u)) 0 0 calc(-26 * var(--u));z-index:1500;pointer-events:none;rotate:-10deg}
+#furnace-item.wood-over{box-shadow:0 0 calc(18 * var(--u)) calc(6 * var(--u)) rgba(255,150,40,.85)}
+#furnace-item.fed{filter:brightness(1.35)}
+@keyframes rumble{0%{translate:calc(var(--u) * -3) 0}50%{translate:calc(var(--u) * 3) calc(var(--u) * -2)}}
+#furnace-item.rumble{animation:rumble .14s steps(1,end) infinite;box-shadow:0 0 calc(22 * var(--u)) calc(8 * var(--u)) rgba(255,70,20,.9)}
+.boom-flash{position:fixed;inset:0;background:#fff;z-index:5500;pointer-events:none;animation:flashoff .2s steps(1,end) forwards}
+@keyframes flashoff{from{opacity:1}to{opacity:0}}
+.boom-ball{position:absolute;z-index:7;pointer-events:none;width:calc(220 * var(--u));height:calc(220 * var(--u));margin:calc(-110 * var(--u)) 0 0 calc(-110 * var(--u));border-radius:50%;background:radial-gradient(circle,#fffbe0 0,#ffe066 22%,#ffb02e 45%,#ff6a1a 68%,#d63a0e 84%,rgba(90,20,0,.92) 100%);box-shadow:0 0 calc(34 * var(--u)) calc(12 * var(--u)) rgba(255,140,30,.7);animation:boomball .85s steps(5,end) forwards}
+@keyframes boomball{from{transform:scale(.08)}to{transform:scale(1)}}
+.boom-debris{position:absolute;z-index:8;pointer-events:none;background:linear-gradient(135deg,#9a9a9a,#5c5c5c);border:calc(2 * var(--u)) solid #2b2b2b;animation:debris .85s steps(5,end) forwards}
+@keyframes debris{from{transform:translate(0,0) rotate(0deg)}to{transform:translate(var(--dx),var(--dy)) rotate(var(--r))}}
+body.tbc #game-screen{filter:sepia(.9) saturate(1.7) contrast(1.1)}
+body.tbc #game-screen *,body.tbc #game-screen *::before,body.tbc #game-screen *::after{animation-play-state:paused!important}
+body.tbc::after{content:"";position:fixed;inset:0;z-index:5900;pointer-events:none;box-shadow:inset 0 0 18vmin rgba(40,20,0,.6)}
+#tbc-text{position:fixed;left:3vw;bottom:5vh;z-index:6000;pointer-events:none;font:italic 900 clamp(28px,4.4vw,66px)/1 "Arial Black",Impact,sans-serif;color:#f3d54a;-webkit-text-stroke:2px #3a2a00;text-shadow:4px 4px 0 #3a2a00;transform:skewX(-8deg)}
+
+/* ===== The frog is shocked by the explosion ===== */
+#frog-body.frog-shocked .pupil{width:7px;height:7px}
+#frog-mouth.gasp{width:30px;height:28px;border-radius:50%;background-color:#4a1616}
+    </style>
+</head>
+<body>
+    <div id="menu-bg" aria-hidden="true">
+        <div class="mb-stars"></div><div class="mb-moon"></div>
+        <div class="mb-cloud c1"></div><div class="mb-cloud c2"></div>
+        <div class="mb-hills"></div>
+        <div class="mb-water"><div class="mb-glow"></div></div>
+        <div class="mb-pad p1"></div><div class="mb-pad p2"></div>
+        <div class="mf-wrap"><div class="mf-hop"><div class="mf"><div class="mf-leg l"><i></i></div><div class="mf-leg r"><i></i></div><div class="mf-body">
+            <div class="mf-eye l"><i></i></div><div class="mf-eye r"><i></i></div><div class="mf-mouth"></div>
+        </div></div></div></div>
+        <div id="mb-fx"></div>
+    </div>
+    <div id="language-selection-screen" class="game-screen">
+        <h1 data-translate-key="chooseLanguage">Choose Your Language</h1>
+        <button id="lang-en" data-translate-key="english">English</button>
+        <button id="lang-sk" data-translate-key="slovak">Slovak</button>
+    </div>
+
+    <div id="welcome-screen" class="game-screen hidden">
+            <h1 data-translate-key="froggyFate">Froggy's Fate</h1>
+            <button id="play-button" data-translate-key="play">Play</button>
+            <button id="ach-open-button" data-translate-key="achievements">Achievements</button>
+        </div>
+
+        <div id="achievements-screen" class="game-screen hidden">
+            <h1 data-translate-key="achievements">Achievements</h1>
+            <p id="ach-summary"></p>
+            <div id="ach-list"></div>
+            <p id="ach-note"></p>
+            <div class="ach-buttons">
+                <button id="ach-enable-button" class="hidden" data-translate-key="achEnable">Enable saving</button>
+                <button id="ach-reset-button" data-translate-key="achReset">Reset progress</button>
+                <button id="ach-back-button" data-translate-key="achBack">Back</button>
+            </div>
+        </div>
+
+        <div id="tutorial-screen" class="game-screen hidden">
+            <p class="intro-line" style="--d:0.6s" data-translate-key="intro1">This is Froggy, he's a frog, as you can see.</p>
+            <p class="intro-line" style="--d:2.8s" data-translate-key="intro2">He's my pet.</p>
+            <p class="intro-line" style="--d:5s" data-translate-key="intro3">Unfortunately, I have to step out for 10 minutes, so I'd like you to look after him.</p>
+            <p class="intro-line" style="--d:9s" data-translate-key="intro4">Thank you.</p>
+            <button id="close-tutorial-button" style="--d:10.5s" data-translate-key="introStart">Look after him</button>
+        </div>
+
+    <div id="game-screen" class="game-screen hidden">
+        <div id="top-bar">
+        <div id="coin-display" class="hidden">
+            <span id="coin-icon">💰</span>
+            <span id="coin-amount">50</span>
+        </div>
+        <div id="level-display" class="hidden">
+            <span data-translate-key="level">Level:</span>
+            <span id="level-amount">1</span>
+            <span data-translate-key="timeToNextLevel">Time to next level:</span>
+            <span id="time-to-next-level-amount">60</span>
+        </div>
+        </div>
+        <div id="stats">
+            <div class="stat-bar-container">
+                <div class="stat-label" data-translate-key="fullness">Fullness</div>
+                <div class="stat-bar" id="hunger-bar">
+                    <div class="stat-fill" id="hunger-fill"></div><span class="percentage-value" id="hunger-percentage"></span>
+                </div>
+            </div>
+            <div class="stat-bar-container">
+                <div class="stat-label" data-translate-key="cleanliness">Cleanliness</div>
+                <div class="stat-bar" id="cleanliness-bar">
+                    <div class="stat-fill" id="cleanliness-fill"></div><span class="percentage-value" id="cleanliness-percentage"></span>
+                </div>
+            </div>
+            <div class="stat-bar-container">
+                <div class="stat-label" data-translate-key="happiness">Happiness</div>
+                <div class="stat-bar" id="happiness-bar">
+                    <div class="stat-fill" id="happiness-fill"></div><span class="percentage-value" id="happiness-percentage"></span>
+                </div>
+            </div>
+            <div class="stat-bar-container">
+                <div class="stat-label" data-translate-key="sleep">Sleep</div>
+                <div class="stat-bar" id="sleep-bar">
+                    <div class="stat-fill" id="sleep-fill"></div><span class="percentage-value" id="sleep-percentage"></span>
+                </div>
+            </div>
+            <div class="stat-bar-container">
+                <div class="stat-label" data-translate-key="toilet">Toilet</div>
+                <div class="stat-bar" id="toilet-bar">
+                    <div class="stat-fill" id="toilet-fill"></div><span class="percentage-value" id="toilet-percentage"></span>
+                </div>
+            </div>
+        </div>
+        <div id="room-display">
+            <div id="kitchen-room" class="room">
+                <h2 data-translate-key="kitchen">Kitchen</h2>
+                <div id="food-item" class="interactive-item"></div>
+            </div>
+            <div id="bathroom-room" class="room hidden">
+                <h2 data-translate-key="bathroom">Bathroom</h2>
+                <div id="toilet-item"><div class="t-tank"></div><div class="t-bowl"></div><div class="t-seat"></div><div class="t-base"></div></div>
+                <div id="soap-item" class="interactive-item"></div>
+            </div>
+            <div id="bedroom-room" class="room hidden">
+                <h2 data-translate-key="bedroom">Bedroom</h2>
+                <div id="bed-item"></div>
+                <div id="blanket-item"></div>
+            </div>
+            <div id="playroom-room" class="room hidden">
+                <h2 data-translate-key="playroom">Playroom</h2>
+                <div id="ball-item"></div>
+            </div>
+            <div id="job-room" class="room hidden">
+                <h2 data-translate-key="job">Job</h2>
+                
+            </div>
+        <div id="poop-item" class="hidden"></div>
+        <div id="frog-slot"><div id="frog-container"><div class="leg l"><i></i></div><div class="leg r"><i></i></div>
+            <div id="frog-body">
+                <div class="eye" id="eye-left">
+                    <div class="pupil"></div>
+                </div>
+                <div class="eye" id="eye-right">
+                    <div class="pupil"></div>
+                </div>
+                <div id="frog-mouth"></div>
+            </div>
+        </div></div>
+
+    <div id="interactive-elements-container" class="hidden">
+        <div id="window-item" class="interactive-item"></div>
+        <div id="furnace-item" class="interactive-item"></div>
+        <div id="wood-item"><i></i><i></i><i></i></div>
+    </div>
+
+    <div id="vertical-stats-container" class="hidden">
+        <div class="stat-bar-container vertical-bar">
+            <div class="stat-label" data-translate-key="oxygen">Oxygen</div>
+            <span class="percentage-value" id="oxygen-percentage"></span>
+            <div class="stat-bar" id="oxygen-bar">
+                <div class="stat-fill" id="oxygen-fill"></div>
+            </div>
+        </div>
+        <div class="stat-bar-container vertical-bar">
+            <div class="stat-label" data-translate-key="temperature">Temp</div>
+            <span class="percentage-value" id="temperature-percentage"></span>
+            <div class="stat-bar" id="temperature-bar">
+                <div class="stat-fill" id="temperature-fill"></div>
+            </div>
+        </div>
+    </div>
+
+        </div>
+        <div id="room-navigation">
+            <button id="go-to-kitchen" data-translate-key="kitchen">Kitchen</button>
+            <button id="go-to-bathroom" data-translate-key="bathroom">Bathroom</button>
+            <button id="go-to-bedroom" data-translate-key="bedroom">Bedroom</button>
+            <button id="go-to-playroom" data-translate-key="playroom">Playroom</button>
+            <button id="go-to-job" data-translate-key="job">Job</button>
+        </div>
+
+    </div>
+
+    <div id="game-over-screen" class="game-screen hidden">
+        <h1 data-translate-key="gameOver">Game Over!</h1>
+        <p data-translate-key="froggyPassedAway">Your froggy has passed away.</p>
+        <p id="death-reason"></p>
+        <p data-translate-key="refreshToPlayAgain">Refresh the page to play again.</p>
+    </div>
+
+    <div id="win-screen" class="game-screen hidden">
+        <h1 data-translate-key="winTitle">You Win!</h1>
+        <p data-translate-key="winMessage">Congratulations! Your froggy reached level 5 and lived a long, happy life!</p>
+        <p data-translate-key="refreshToPlayAgain">Refresh the page to play again.</p>
+    </div>
+
+    <div id="global-credits">
+        <div>Code: Program Trae with AI</div>
+        <div>Game Idea: F.Š.</div>
+        <div>Frog Sounds: S.L.</div>
+    </div>
+    <div id="consent-bar" class="hidden">
+        <span>Save your achievements in this browser? · Ukladať achievementy v tomto prehliadači?</span>
+        <button id="consent-yes">Yes · Áno</button>
+        <button id="consent-no">No · Nie</button>
+    </div>
+    <div id="ach-toasts"></div>
+    <button id="fs-btn" title="Fullscreen">⛶</button>
+
+    <script>
+document.addEventListener('DOMContentLoaded', () => {
+    const languageSelectionScreen = document.getElementById('language-selection-screen');
+    const langEnButton = document.getElementById('lang-en');
+    const langSkButton = document.getElementById('lang-sk');
+
+    const welcomeScreen = document.getElementById('welcome-screen');
+    const gameScreen = document.getElementById('game-screen');
+    const playButton = document.getElementById('play-button');
+    const difficultySelectionScreen = document.getElementById('difficulty-selection-screen');
+    const startGameButton = document.getElementById('start-game-button');
+    const difficultySelect = document.getElementById('difficulty');
+    const tutorialScreen = document.getElementById('tutorial-screen');
+    const closeTutorialButton = document.getElementById('close-tutorial-button');
+    const gameOverScreen = document.getElementById('game-over-screen');
+    const winScreen = document.getElementById('win-screen');
+    const deathReasonElement = document.getElementById('death-reason');
+    const difficultyDisplay = document.getElementById('difficulty-display');
+    const difficultyValueElement = document.getElementById('difficulty-value');
+    const gameOverDifficultyValueElement = document.getElementById('game-over-difficulty-value');
+    const winDifficultyValueElement = document.getElementById('win-difficulty-value');
+
+    if (winScreen && !document.getElementById('win-credits')) {
+        const winCredits = document.createElement('div');
+        winCredits.id = 'win-credits';
+        winCredits.innerHTML = `
+            <div>Code: Program Trae with AI</div>
+            <div>Game Idea: F.Š.</div>
+            <div>Frog Sounds: S.L.</div>
+        `;
+        winScreen.appendChild(winCredits);
+    }
+    let difficultyMultiplier = 1;
+    let currentLanguage = 'en'; // Default language
+    let coins = 10; // Initial coins
+    let level = 1; // Initial level
+    let timeToNextLevelCounter = 60; // Seconds until next level
+    let currentDifficultyKey = 'peaceful';
+    const MAX_COINS = 100;
+    let gameInterval;
+    let poopSpawnInterval;
+    let levelInterval;
+    const coinDisplay = document.getElementById('coin-display');
+    const levelDisplay = document.getElementById('level-display');
+    const coinAmountElement = document.getElementById('coin-amount');
+    const levelAmountElement = document.getElementById('level-amount');
+    const timeToNextLevelAmountElement = document.getElementById('time-to-next-level-amount');
+
+    // Audio elements
+    const furnaceSound = new Audio('furnace.mp3');
+    const windowSound = new Audio('window.mp3');
+    const eatingSound = new Audio('eating.mp3');
+    const booSound = new Audio('boo.mp3');   // jump scare
+    const boomSound = new Audio('boom.mp3'); // furnace explosion
+    let isAudioPrimed = false;
+
+    function playSound(audio) {
+        try {
+            audio.currentTime = 0;
+            const playPromise = audio.play();
+            if (playPromise && typeof playPromise.catch === 'function') {
+                playPromise.catch(() => {});
+            }
+        } catch {
+        }
+    }
+
+    function primeAudio() {
+        if (isAudioPrimed) {
+            return;
+        }
+
+        isAudioPrimed = true;
+
+        [furnaceSound, windowSound, eatingSound, booSound, boomSound].forEach((audio) => {
+            audio.preload = 'auto';
+            audio.load();
+        });
+
+        [furnaceSound, windowSound, eatingSound, booSound, boomSound].forEach((audio) => {
+            const previousVolume = audio.volume;
+            audio.volume = 0;
+            const playPromise = audio.play();
+            if (playPromise && typeof playPromise.then === 'function') {
+                playPromise
+                    .then(() => {
+                        audio.pause();
+                        audio.currentTime = 0;
+                        audio.volume = previousVolume;
+                    })
+                    .catch(() => {
+                        audio.volume = previousVolume;
+                    });
+            } else {
+                audio.volume = previousVolume;
+            }
+        });
+    }
+
+    // Translation data structure
+    const translations = {
+        en: {
+            chooseLanguage: "Choose Your Language",
+            english: "English",
+            slovak: "Slovak",
+            froggyFate: "Froggy's Fate",
+            play: "Play",
+            chooseDifficulty: "Choose Difficulty",
+            selectDifficulty: "Select Difficulty:",
+            difficulty: "Difficulty:",
+            peaceful: "Peaceful",
+            easy: "Easy",
+            medium: "Medium",
+            hard: "Hard",
+            hardcore: "Hardcore",
+            startGame: "Start Game",
+            welcomeToFroggyFate: "Welcome to Froggy's Fate!",
+            froggysNeeds: "Froggy's Needs:",
+            fullness: "Fullness:",
+            toilet: "Toilet:",
+            intro1: "This is Froggy, he's a frog, as you can see.",
+            intro2: "He's my pet.",
+            intro3: "Unfortunately, I have to step out for 10 minutes, so I'd like you to look after him.",
+            intro4: "Thank you.",
+            introStart: "Look after him",
+            achievements: "Achievements",
+            achBack: "Back",
+            achReset: "Reset progress",
+            achSure: "Really? Click again",
+            achHidden: "Hidden achievement",
+            achUnlocked: "Achievement unlocked",
+            achNotSaved: "Progress is not being saved in this browser.",
+            achEnable: "Enable saving",
+            achCount: "Unlocked:",
+            achNone: "Coming soon...",
+            useToilet: "Froggy needs the toilet from time to time (more often after eating). Go to the bathroom, pick up your froggy and drop it onto the toilet. Let it finish.",
+            deathToilet: "Your froggy couldn't hold it any longer and... burst!",
+            deathSlipped: "Really? You left poop lying on the floor, the frog stepped into it all by himself and slipped... Maybe cleaning up would have helped. You murderer!",
+            deathQuantum: "Froggy just quantum-tunnelled through the wall of the room and no longer exists in this universe. This time it's not your fault, it's just physics.",
+            deathFurnaceBoom: "The furnace exploded. Maybe adding the wood more slowly would have helped. Or not adding it at all... To be continued.",
+            cleanliness: "Cleanliness:",
+            happiness: "Happiness:",
+            sleep: "Sleep:",
+            oxygen: "Oxygen:",
+            temperature: "Temperature:",
+            feedFroggy: "Feed your froggy flies from the jar in the kitchen. Drag the fly jar to the frog.",
+            playWithFroggy: "Play with your froggy in the playroom. Throw the ball at the frog – it bounces off the floor.",
+            letFroggySleep: "Go to the bedroom and drag the blanket over your froggy. It closes its eyes and gains 5 sleep per second until it is rested or you pull the blanket off.",
+            openWindow: "Open the window to let in fresh air. Click the window to open/close it.",
+            adjustFurnace: "Adjust the furnace to keep your froggy warm. Each click adds 2°C. The comfortable range is 10°C to 30°C, outside of it froggy gets unhappy.",
+            gameOverTitle: "Game Over:",
+            gameOverText: "The game ends if any of your froggy's stats drop to zero, or if the temperature gets too cold (below -10°C) or too hot (above 35°C).",
+            goodLuck: "Good luck, and have fun!",
+            gotIt: "Got It!",
+            kitchen: "Kitchen",
+            bathroom: "Bathroom",
+            bedroom: "Bedroom",
+            playroom: "Playroom",
+            wash: "Wash",
+            playMinigame: "Play Minigame",
+            sleep: "Sleep",
+            gameOver: "Game Over!",
+            froggyPassedAway: "Your froggy has passed away.",
+            refreshToPlayAgain: "Refresh the page to play again.",
+            deathStarved: "Your froggy starved to death!",
+            deathFilth: "Your froggy succumbed to filth!",
+            deathSadness: "Your froggy died of sadness!",
+            deathTired: "Your froggy was too tired to live!",
+            deathOxygen: "Your froggy ran out of oxygen!",
+            deathFrozen: "Your froggy froze to death!",
+            deathOverheated: "Your froggy overheated!",
+            notEnoughCoins: "Not enough coins!",
+            coinsTutorialTitle: "Coins:",
+            coinsEarn: "Earn coins in the 'Job' room by clicking the flies – froggy catches them with its tongue (2 coins each, but it is tiring).",
+            coinsSpendFood: "Spend 1 coin to feed your froggy. Drag the fly jar to the frog.",
+            coinsSpendFurnace: "Spend 1 coin to increase the temperature using the furnace.",
+            level: "Level:",
+            winTitle: "You Win!",
+            winMessage: "I'm back! Thank you for looking after him.",
+            timeToNextLevel: "Time to next level:",
+            deathBurned: "Really? Why would you do that? Did that frog do anything to you for you to throw it in the furnace and let it burn to ash? You murderer!",
+            deathWindowThrown: "Really? I know that the frog needs air to breathe, but you do not need to throw it out of the window... You murderer!",
+            deathSoapEaten: "Really? Why did you fed the frog a bar of soap? When the forg opens its mouth, it does not mean you should feed it soap... You murderer!",
+            cleanPoop: "Clean up poop when it appears. Click on the poop to remove it. In the bathroom, drag the soap over your froggy to clean it.",
+        },
+        sk: {
+            chooseLanguage: "Vyberte si jazyk",
+            english: "Angličtina",
+            slovak: "Slovenčina",
+            froggyFate: "Žabkin Osud",
+            play: "Hrať",
+            chooseDifficulty: "Vyberte Obtiažnosť",
+            selectDifficulty: "Vyberte obtiažnosť:",
+            difficulty: "Obtiažnosť:",
+            peaceful: "Pokojná",
+            easy: "Ľahká",
+            medium: "Stredná",
+            hard: "Ťažká",
+            hardcore: "Hardcore",
+            startGame: "Spustiť Hru",
+            welcomeToFroggyFate: "Vitajte v hre Žabkin Osud!",
+            froggysNeeds: "Potreby Žabky:",
+            fullness: "Sýtosť:",
+            toilet: "Záchod:",
+            intro1: "Toto je Froggy, je to žabiak, ako môžeš vidieť.",
+            intro2: "Je to môj domáci miláčik.",
+            intro3: "Bohužiaľ si budem musieť na 10 minút odskočiť, preto by som bol rád, keby si sa o neho postaral.",
+            intro4: "Ďakujem.",
+            introStart: "Postarať sa o neho",
+            achievements: "Achievementy",
+            achBack: "Späť",
+            achReset: "Vymazať postup",
+            achSure: "Naozaj? Klikni znova",
+            achHidden: "Skrytý achievement",
+            achUnlocked: "Achievement odomknutý",
+            achNotSaved: "Postup sa v tomto prehliadači neukladá.",
+            achEnable: "Povoliť ukladanie",
+            achCount: "Odomknuté:",
+            achNone: "Čoskoro...",
+            useToilet: "Žabka potrebuje čas od času na záchod (po jedení častejšie). Choďte do kúpeľne, zdvihnite žabku a položte ju na záchod. Nechajte ju dokončiť.",
+            deathToilet: "Vaša žabka to už nevydržala a... praskla!",
+            deathSlipped: "Naozaj? Nechal si na zemi hovno, žabiak doňho sám stúpil a pošmykol sa... Možno by pomohlo upratať. Ty vrah!",
+            deathQuantum: "Žabiak sa práve kvantovo pretuneloval cez stenu miestnosti a v tomto vesmíre už neexistuje. Tentoraz za to nemôžeš ty, je to len fyzika.",
+            deathFurnaceBoom: "Pec vybuchla. Možno by pomohlo pridávať drevo pomalšie. Alebo ho nepridávať vôbec... Pokračovanie nabudúce.",
+            cleanliness: "Čistota:",
+            happiness: "Šťastie:",
+            sleep: "Spánok:",
+            oxygen: "Kyslík:",
+            temperature: "Teplota:",
+            feedFroggy: "Nakŕmte žabku jedlom v kuchyni. Pretiahnite pohár s muchami k žabke.",
+            playWithFroggy: "Hrajte sa so žabkou v herni. Hoďte loptu na žabku – odráža sa od podlahy.",
+            letFroggySleep: "Choďte do spálne a pretiahnite deku cez žabku. Zavrie oči a pridáva si 5 spánku za sekundu, kým nie je oddýchnutá alebo kým deku neodtiahnete.",
+            openWindow: "Otvorte okno, aby ste vpustili čerstvý vzduch. Kliknite na okno, aby ste ho otvorili/zatvorili.",
+            adjustFurnace: "Nastavte pec, aby bola žabka v teple. Každé kliknutie pridá 2 °C. Pohodlný rozsah je 10 °C až 30 °C, mimo neho je žabka nešťastná.",
+            gameOverTitle: "Koniec Hry:",
+            gameOverText: "Hra končí, ak niektorá zo štatistík vašej žabky klesne na nulu, alebo ak teplota klesne príliš nízko (pod -10°C) alebo stúpne príliš vysoko (nad 35°C).",
+            goodLuck: "Veľa šťastia a zabavte sa!",
+            gotIt: "Rozumiem!",
+            kitchen: "Kuchyňa",
+            bathroom: "Kúpeľňa",
+            bedroom: "Spálňa",
+            playroom: "Herňa",
+            wash: "Umyť",
+            playMinigame: "Zabaviť sa hrou",
+            sleep: "Spať",
+            gameOver: "Koniec Hry!",
+            froggyPassedAway: "Vaša žabka zomrela.",
+            refreshToPlayAgain: "Obnovte stránku pre opätovné hranie.",
+            deathStarved: "Vaša žabka zomrela od hladu!",
+            deathFilth: "Vaša žabka podľahla špine!",
+            deathSadness: "Vaša žabka zomrela od smútku!",
+            deathTired: "Vaša žabka bola príliš unavená na život!",
+            deathOxygen: "Vašej žabke došiel kyslík!",
+            deathFrozen: "Vaša žabka zamrzla!",
+            deathOverheated: "Vaša žabka sa prehriala!",
+            notEnoughCoins: "Nedostatok mincí!",
+            job: "Práca",
+            work: "Pracovať" ,
+            coinsTutorialTitle: "Mince:",
+            coinsEarn: "Mince získate v miestnosti 'Práca' klikaním na muchy – žabka ich chytá jazykom (2 mince za každú, ale je to namáhavé).",
+            coinsSpendFood: "Miňte 1 mincu na kŕmenie žabky. Pretiahnite pohár s muchami k žabke.",
+            coinsSpendFurnace: "Miňte 1 mincu na zvýšenie teploty pomocou pece.",
+            level: "Úroveň:",
+            winTitle: "Vyhrali ste!",
+            winMessage: "Som späť! Ďakujem, že si sa o neho postaral.",
+            timeToNextLevel: "Čas do ďalšej úrovne:",
+            deathBurned: "Naozaj? Prečo by si to urobil? Urobila ti tá žabka niečo, že si ju musel hodiť do pece a nechať ju zhorieť na popol? Ty vrah!",
+            deathWindowThrown: "Naozaj? Prečo si to urobil? Viem, že žabka potrebuje vzduch na dýchanie, ale nemusíš ju vyhadzovať z okna... Ty vrah!",
+            deathSoapEaten: "Naozal? Prečo si tej žabe dal mydlo? Keď tá žaba otvorí ústa, neznamená to, že ju máš nakŕmiť mydlom... Ty vrah!",
+            cleanPoop: "Vyčistite výkaly, keď sa objavia. Kliknite na výkaly, aby ste ich odstránili. V kúpeľni pretiahnite mydlo po žabke, aby ste ju očistili.",
+        }
+    };
+
+    function applyLanguage(lang) {
+        currentLanguage = lang;
+        // Update elements with data-translate-key attribute
+        document.querySelectorAll('[data-translate-key]').forEach(element => {
+            const key = element.getAttribute('data-translate-key');
+            if (translations[lang] && translations[lang][key]) {
+                element.textContent = translations[lang][key];
+            }
+        });
+
+        // Update specific elements that don't have data-translate-key or need special handling
+        updateDifficultyDisplay();
+    }
+
+    // Initially hide welcome screen and show language selection
+    welcomeScreen.classList.add('hidden');
+    languageSelectionScreen.classList.remove('hidden');
+
+    langEnButton.addEventListener('click', () => {
+        applyLanguage('en');
+        languageSelectionScreen.classList.add('hidden');
+        welcomeScreen.classList.remove('hidden');
+    });
+
+    langSkButton.addEventListener('click', () => {
+        applyLanguage('sk');
+        languageSelectionScreen.classList.add('hidden');
+        welcomeScreen.classList.remove('hidden');
+    });
+
+    // Room elements
+    const roomDisplay = document.getElementById('room-display');
+    const kitchenRoom = document.getElementById('kitchen-room');
+    const bathroomRoom = document.getElementById('bathroom-room');
+    const bedroomRoom = document.getElementById('bedroom-room');
+    const playroomRoom = document.getElementById('playroom-room');
+    const jobRoom = document.getElementById('job-room');
+
+    // Room navigation buttons
+    const goToKitchenButton = document.getElementById('go-to-kitchen');
+    const goToBathroomButton = document.getElementById('go-to-bathroom');
+    const goToBedroomButton = document.getElementById('go-to-bedroom');
+    const goToPlayroomButton = document.getElementById('go-to-playroom');
+    const goToJobButton = document.getElementById('go-to-job');
+
+
+
+    // Interactive items
+    const foodItem = document.getElementById('food-item');
+    const soapItem = document.getElementById('soap-item');
+    const poopItem = document.getElementById('poop-item');
+    const frogContainer = document.getElementById('frog-container');
+    const frogBody = document.getElementById('frog-body');
+    const frogMouth = document.getElementById('frog-mouth');
+    const windowItem = document.getElementById('window-item');
+    const furnaceItem = document.getElementById('furnace-item');
+    const interactiveElementsContainer = document.getElementById('interactive-elements-container');
+    const verticalStatsContainer = document.getElementById('vertical-stats-container');
+
+    let currentRoom = 'kitchen'; // Initial room
+
+    // Eye elements
+    const eyeLeft = document.getElementById('eye-left');
+    const eyeRight = document.getElementById('eye-right');
+    const pupilLeft = eyeLeft.querySelector('.pupil');
+    const pupilRight = eyeRight.querySelector('.pupil');
+    let isFrogPickedUp = false;
+    let frogPickupScale = 1;
+
+    // Frog attributes
+    let fullness = 100;
+    let cleanliness = 100;
+    let happiness = 100;
+    let sleep = 100;
+    let toilet = 100;
+    let oxygen = 100; // New oxygen stat
+    let temperature = 20; // New temperature stat (Celsius)
+
+
+    // Get stat elements
+    const fullnessFill = document.getElementById('hunger-fill');
+    const cleanlinessFill = document.getElementById('cleanliness-fill');
+    const happinessFill = document.getElementById('happiness-fill');
+    const sleepFill = document.getElementById('sleep-fill');
+    const oxygenFill = document.getElementById('oxygen-fill'); // New oxygen stat fill element
+    const temperatureFill = document.getElementById('temperature-fill'); // New temperature stat fill element
+
+
+    // Get percentage display elements
+    const fullnessPercentage = document.getElementById('hunger-percentage');
+    const cleanlinessPercentage = document.getElementById('cleanliness-percentage');
+    const happinessPercentage = document.getElementById('happiness-percentage');
+    const sleepPercentage = document.getElementById('sleep-percentage');
+    const toiletFill = document.getElementById('toilet-fill');
+    const toiletPercentage = document.getElementById('toilet-percentage');
+    const oxygenPercentage = document.getElementById('oxygen-percentage');
+    const temperaturePercentage = document.getElementById('temperature-percentage');
+
+    // Function to update the display of stats
+    function updateStatsDisplay() {
+        fullnessFill.style.width = `${fullness}%`;
+        cleanlinessFill.style.width = `${cleanliness}%`;
+        happinessFill.style.width = `${happiness}%`;
+        sleepFill.style.width = `${sleep}%`;
+        toiletFill.style.width = `${toilet}%`;
+        oxygenFill.style.height = `${oxygen}%`; // Vertical bar
+        temperatureFill.style.height = `${(temperature + 10) * 100 / 50}%`; // Scale -10 to 40 to 0-100%
+
+        fullnessPercentage.textContent = `${fullness}%`;
+        cleanlinessPercentage.textContent = `${cleanliness}%`;
+        happinessPercentage.textContent = `${happiness}%`;
+        sleepPercentage.textContent = `${sleep}%`;
+        toiletPercentage.textContent = `${toilet}%`;
+        oxygenPercentage.textContent = `${oxygen}%`;
+        temperaturePercentage.textContent = `${temperature}°C`;
+    }
+
+    function updateCoinDisplay() {
+        coins = Math.max(0, Math.min(MAX_COINS, coins));
+        coinAmountElement.textContent = coins;
+    }
+
+    function updateLevelDisplay() {
+        levelAmountElement.textContent = level;
+        timeToNextLevelAmountElement.textContent = timeToNextLevelCounter;
+    }
+
+    function updateDifficultyDisplay() {
+        return; // difficulty is fixed, nothing to display
+        const translatedDifficulty = translations[currentLanguage]?.[currentDifficultyKey] || currentDifficultyKey;
+        difficultyValueElement.textContent = translatedDifficulty;
+        gameOverDifficultyValueElement.textContent = translatedDifficulty;
+        winDifficultyValueElement.textContent = translatedDifficulty;
+    }
+
+    function resetItemPosition(item) {
+        item.style.display = 'block';
+        item.style.position = 'absolute';
+        item.style.left = '50%';
+        item.style.top = '';
+        item.style.transform = 'translateX(-50%)';
+        item.style.cursor = 'grab';
+    }
+
+    function showRoom(roomToShow) {
+        const allRooms = [kitchenRoom, bathroomRoom, bedroomRoom, playroomRoom, jobRoom];
+        allRooms.forEach(room => {
+            room.classList.add('hidden');
+        });
+        roomToShow.classList.remove('hidden');
+        currentRoom = roomToShow.id.replace('-room', ''); // Update currentRoom variable
+        onRoomChange();
+    }
+
+    playButton.addEventListener('click', () => {
+        welcomeScreen.classList.add('hidden');
+        tutorialScreen.classList.remove('hidden'); // difficulty is fixed to Peaceful
+    });
+
+
+
+    let isDragging = false;
+    let offsetX, offsetY;
+    let poopPresent = false; // Track if poop is currently on screen
+    let specialLossTimeout;
+    let activeFrogPointerId = null;
+    let activeFoodPointerId = null;
+    let isFoodPointerDragging = false;
+    let foodPointerOffsetX = 0;
+    let foodPointerOffsetY = 0;
+    let isSoapDragging = false;
+    let soapOffsetX, soapOffsetY;
+    let activeSoapPointerId = null;
+    let isSoapPointerDragging = false;
+    let soapPointerOffsetX = 0;
+    let soapPointerOffsetY = 0;
+    let lastSoapCleanTime = 0;
+    let lastSoapScrubX = null;
+    let lastSoapScrubY = null;
+
+    function updatePickedUpFrogPosition(clientX, clientY) {
+        frogContainer.style.left = `${clientX}px`;
+        frogContainer.style.top = `${clientY}px`;
+    }
+
+    function startFrogPickup(clientX, clientY) {
+        endToilet(false, false);
+        isFrogPickedUp = true;
+
+        const furnaceRect = furnaceItem.getBoundingClientRect();
+        const frogRect = frogContainer.getBoundingClientRect();
+        frogPickupScale = 1; // the frog keeps its full size when carried
+
+        frogContainer.classList.add('frog-picked-up');
+        frogSlot.classList.add('empty');
+        frogContainer.style.transform = `translate(-50%, -50%) scale(${frogPickupScale})`;
+        document.body.classList.add('frog-dragging');
+        updatePickedUpFrogPosition(clientX, clientY);
+    }
+
+    function pickUpFrog(event) {
+        if (event.button !== 0 || gameScreen.classList.contains('hidden') || specialLossTimeout) {
+            return;
+        }
+
+        event.preventDefault();
+        startFrogPickup(event.clientX, event.clientY);
+    }
+
+    function isOverlapping(elementA, elementB) {
+        const rectA = elementA.getBoundingClientRect();
+        const rectB = elementB.getBoundingClientRect();
+
+        return (
+            rectA.left < rectB.right &&
+            rectA.right > rectB.left &&
+            rectA.top < rectB.bottom &&
+            rectA.bottom > rectB.top
+        );
+    }
+
+    function triggerGameOver(deathReason) {
+        achOnDeath(deathReason);
+        clearTbc();
+        clearInterval(gameInterval); // Stop the game loop
+        clearInterval(poopSpawnInterval);
+        clearInterval(levelInterval); // Clear level interval on game over
+        clearTimeout(specialLossTimeout);
+        specialLossTimeout = null;
+        updateDifficultyDisplay();
+        gameScreen.classList.add('hidden');
+        gameOverScreen.classList.remove('hidden');
+        deathReasonElement.textContent = deathReason; // Display the reason
+        frogBody.classList.add('frog-dead'); // Apply death animation
+        disableGameInteractions();
+    }
+
+    function triggerSpecialLoss(reasonKey, cause) {
+        if (specialLossTimeout) {
+            return;
+        }
+        achUnlock(DEATH_ACH[reasonKey]); // pops up the moment the player lets go, not after the 5 s animation
+
+        releaseFrog();
+        clearInterval(gameInterval);
+        clearInterval(poopSpawnInterval);
+        clearInterval(levelInterval);
+        disableGameInteractions();
+        frogContainer.style.visibility = 'hidden';
+
+        if (cause === 'furnace') {
+            furnaceItem.classList.add('furnace-burning');
+            playSound(furnaceSound);
+        } else if (cause === 'window') {
+            playSound(windowSound);
+        }
+
+        specialLossTimeout = setTimeout(() => {
+            triggerGameOver(translations[currentLanguage][reasonKey]);
+        }, 5000);
+    }
+
+    function releaseFrog() {
+        if (!isFrogPickedUp) {
+            return;
+        }
+
+        const droppedInFurnace = frogCenterOver(furnaceItem);
+        const droppedOutWindow = frogCenterOver(windowItem);
+        const droppedOnToilet = currentRoom === 'bathroom' && frogCenterOver(toiletItem); // must be measured before the frog returns to its slot
+
+        isFrogPickedUp = false;
+        frogContainer.classList.remove('frog-picked-up');
+        frogContainer.style.left = '';
+        frogContainer.style.top = '';
+        frogContainer.style.transform = '';
+        document.body.classList.remove('frog-dragging');
+        frogSlot.classList.remove('empty');
+        frogContainer.classList.add('frog-land');
+        setTimeout(() => frogContainer.classList.remove('frog-land'), 500);
+
+        if (droppedInFurnace) {
+            triggerSpecialLoss('deathBurned', 'furnace');
+            return;
+        }
+
+        if (droppedOutWindow) {
+            triggerSpecialLoss('deathWindowThrown', 'window');
+        } else if (droppedOnToilet) {
+            sitOnToilet();
+        }
+    }
+
+    function triggerSoapLoss() {
+        if (specialLossTimeout) {
+            return;
+        }
+        achUnlock('d_soap'); // pops up right when the frog bites the soap
+
+        clearInterval(gameInterval);
+        clearInterval(poopSpawnInterval);
+        clearInterval(levelInterval);
+        disableGameInteractions();
+        playSound(eatingSound);
+        frogMouth.classList.add('chewing');
+
+        specialLossTimeout = setTimeout(() => {
+            frogMouth.classList.remove('chewing');
+            triggerGameOver(translations[currentLanguage].deathSoapEaten);
+        }, 5000);
+    }
+
+    function cleanPoop() {
+        if (poopPresent) {
+            poopItem.classList.add('hidden');
+            poopItem.style.display = 'none';
+            poopPresent = false;
+            cleanliness = Math.min(100, cleanliness + 20); // Increase cleanliness when poop is cleaned
+            happiness = Math.min(100, happiness + 5); // Small happiness boost
+            updateStatsDisplay();
+        }
+    }
+
+    poopItem.addEventListener('click', cleanPoop);
+    frogContainer.addEventListener('mousedown', pickUpFrog);
+    frogContainer.addEventListener('pointerdown', (event) => {
+        if (event.pointerType === 'mouse' || gameScreen.classList.contains('hidden') || specialLossTimeout) {
+            return;
+        }
+
+        event.preventDefault();
+        activeFrogPointerId = event.pointerId;
+        frogContainer.setPointerCapture(event.pointerId);
+        startFrogPickup(event.clientX, event.clientY);
+    });
+
+    frogContainer.addEventListener('pointermove', (event) => {
+        if (activeFrogPointerId === event.pointerId && isFrogPickedUp) {
+            updatePickedUpFrogPosition(event.clientX, event.clientY);
+        }
+    });
+
+    frogContainer.addEventListener('pointerup', (event) => {
+        if (activeFrogPointerId === event.pointerId) {
+            activeFrogPointerId = null;
+            releaseFrog();
+        }
+    });
+
+    frogContainer.addEventListener('pointercancel', (event) => {
+        if (activeFrogPointerId === event.pointerId) {
+            activeFrogPointerId = null;
+            releaseFrog();
+        }
+    });
+
+    document.addEventListener('mousemove', (event) => {
+        if (isFrogPickedUp) {
+            updatePickedUpFrogPosition(event.clientX, event.clientY);
+        }
+    });
+
+    document.addEventListener('mouseup', releaseFrog);
+
+    function updateFoodPosition(clientX, clientY) {
+        foodItem.style.left = `${clientX - foodPointerOffsetX}px`;
+        foodItem.style.top = `${clientY - foodPointerOffsetY}px`;
+        foodItem.style.position = 'fixed';
+        foodItem.style.transform = '';
+
+        if (isNearMouth(foodItem, frogMouth)) {
+            frogMouth.classList.add('mouth-open');
+        } else {
+            frogMouth.classList.remove('mouth-open');
+        }
+    }
+
+    function isNearFrogBody(item) {
+        return isOverlapping(item, frogBody);
+    }
+
+    function updateSoapPosition(clientX, clientY) {
+        soapItem.style.left = `${clientX - soapPointerOffsetX}px`;
+        soapItem.style.top = `${clientY - soapPointerOffsetY}px`;
+        soapItem.style.position = 'fixed';
+        soapItem.style.transform = '';
+
+        if (isNearMouth(soapItem, frogMouth)) {
+            frogMouth.classList.add('mouth-open');
+        } else {
+            frogMouth.classList.remove('mouth-open');
+        }
+
+        scrubSoapOnFrog(clientX, clientY);
+    }
+
+    function useSoapOnFrog() {
+        cleanliness = Math.min(100, cleanliness + 30);
+        updateStatsDisplay();
+    }
+
+    function resetSoapScrubState() {
+        lastSoapCleanTime = 0;
+        lastSoapScrubX = null;
+        lastSoapScrubY = null;
+    }
+
+    function scrubSoapOnFrog(clientX, clientY) {
+        if (isNearMouth(soapItem, frogMouth)) {
+            return;
+        }
+
+        if (!isNearFrogBody(soapItem)) {
+            lastSoapScrubX = null;
+            lastSoapScrubY = null;
+            return;
+        }
+
+        const now = Date.now();
+        const movedEnough =
+            lastSoapScrubX === null ||
+            Math.hypot(clientX - lastSoapScrubX, clientY - lastSoapScrubY) >= 12;
+
+        if (movedEnough && now - lastSoapCleanTime >= 120) {
+            cleanliness = Math.min(100, cleanliness + 2);
+            updateStatsDisplay();
+            lastSoapCleanTime = now;
+            lastSoapScrubX = clientX;
+            lastSoapScrubY = clientY;
+        }
+    }
+
+    function finishSoapDrop() {
+        frogMouth.classList.remove('mouth-open');
+
+        if (isNearMouth(soapItem, frogMouth)) {
+            soapItem.style.display = 'none';
+            resetSoapScrubState();
+            triggerSoapLoss();
+            return;
+        }
+
+        if (isNearFrogBody(soapItem)) {
+            useSoapOnFrog();
+        }
+
+        resetSoapScrubState();
+        resetItemPosition(soapItem);
+    }
+
+    function endFoodPointerDrag() {
+        if (!isFoodPointerDragging) {
+            return;
+        }
+
+        isFoodPointerDragging = false;
+        activeFoodPointerId = null;
+        document.body.classList.remove('food-dragging');
+        foodItem.style.cursor = 'grab';
+        frogMouth.classList.remove('mouth-open');
+
+        if (isNearMouth(foodItem, frogMouth)) {
+            if (coins >= 1) {
+                foodItem.style.display = 'none';
+                frogMouth.classList.add('chewing');
+                playSound(eatingSound);
+                feedFrog();
+
+                setTimeout(() => {
+                    frogMouth.classList.remove('chewing');
+                    foodItem.style.display = 'block';
+                    foodItem.style.position = 'absolute';
+                    foodItem.style.left = '50%';
+                    foodItem.style.top = '';
+                    foodItem.style.transform = 'translateX(-50%)';
+                }, 2000);
+            } else {
+                alert(translations[currentLanguage].notEnoughCoins);
+                foodItem.style.position = 'absolute';
+                foodItem.style.left = '50%';
+                foodItem.style.top = '';
+                foodItem.style.transform = 'translateX(-50%)';
+            }
+        } else {
+            foodItem.style.position = 'absolute';
+            foodItem.style.left = '50%';
+            foodItem.style.top = '';
+            foodItem.style.transform = 'translateX(-50%)';
+        }
+    }
+
+    function endSoapPointerDrag() {
+        if (!isSoapPointerDragging) {
+            return;
+        }
+
+        isSoapPointerDragging = false;
+        activeSoapPointerId = null;
+        document.body.classList.remove('food-dragging');
+        finishSoapDrop();
+    }
+
+    function spawnPoop() {
+        if (poopPresent || gameScreen.classList.contains('hidden')) return;
+        const sc = roomDisplay.getBoundingClientRect();
+        const k = S || 1, pw = 38 * k, ph = 34 * k;
+        const floorTop = sc.height * 0.66; // the floor is the bottom 34% of the scene
+        const fr = frogContainer.getBoundingClientRect(), fu = furnaceItem.getBoundingClientRect();
+        const overlaps = (r, x, y) => x + sc.left < r.right && x + sc.left + pw > r.left && y + sc.top < r.bottom && y + sc.top + ph > r.top;
+        let x, y, tries = 0;
+        do {
+            x = Math.random() * (sc.width - pw);
+            y = floorTop + 10 * k - ph + Math.random() * (sc.height - floorTop - 16 * k); // the pile's base always lies on the floor
+            tries++;
+        } while ((overlaps(fr, x, y) || overlaps(fu, x, y)) && tries < 60);
+        poopItem.style.left = `${x}px`;
+        poopItem.style.top = `${y}px`;
+        poopItem.classList.remove('hidden');
+        poopItem.style.display = 'block';
+        poopPresent = true;
+    }
+
+    // Periodically spawn poop (e.g., every 30-60 seconds)
+    setInterval(() => {
+        const chance = Math.random();
+        if (chance < 0.5) { // 50% chance to spawn poop
+            spawnPoop();
+        }
+    }, 45000); // Check every 45 seconds
+
+    foodItem.addEventListener('dragstart', (e) => {
+        isDragging = true;
+        // Store the initial mouse position relative to the food item
+        offsetX = e.clientX - foodItem.getBoundingClientRect().left;
+        offsetY = e.clientY - foodItem.getBoundingClientRect().top;
+        // Set drag image to be transparent or a custom image
+        e.dataTransfer.setDragImage(new Image(), 0, 0);
+        foodItem.style.cursor = 'grabbing';
+    });
+
+    foodItem.addEventListener('pointerdown', (event) => {
+        if ((event.pointerType === 'mouse' && event.button !== 0) || gameScreen.classList.contains('hidden') || specialLossTimeout) {
+            return;
+        }
+
+        event.preventDefault();
+        isFoodPointerDragging = true;
+        activeFoodPointerId = event.pointerId;
+        foodItem.setPointerCapture(event.pointerId);
+        document.body.classList.add('food-dragging');
+
+        const rect = foodItem.getBoundingClientRect();
+        foodPointerOffsetX = event.clientX - rect.left;
+        foodPointerOffsetY = event.clientY - rect.top;
+        updateFoodPosition(event.clientX, event.clientY);
+    });
+
+    foodItem.addEventListener('pointermove', (event) => {
+        if (activeFoodPointerId === event.pointerId && isFoodPointerDragging) {
+            updateFoodPosition(event.clientX, event.clientY);
+        }
+    });
+
+    foodItem.addEventListener('pointerup', (event) => {
+        if (activeFoodPointerId === event.pointerId) {
+            endFoodPointerDrag();
+        }
+    });
+
+    foodItem.addEventListener('pointercancel', (event) => {
+        if (activeFoodPointerId === event.pointerId) {
+            endFoodPointerDrag();
+        }
+    });
+
+    soapItem.addEventListener('dragstart', (e) => {
+        isSoapDragging = true;
+        resetSoapScrubState();
+        soapOffsetX = e.clientX - soapItem.getBoundingClientRect().left;
+        soapOffsetY = e.clientY - soapItem.getBoundingClientRect().top;
+        e.dataTransfer.setDragImage(new Image(), 0, 0);
+        soapItem.style.cursor = 'grabbing';
+    });
+
+    soapItem.addEventListener('pointerdown', (event) => {
+        if ((event.pointerType === 'mouse' && event.button !== 0) || gameScreen.classList.contains('hidden') || specialLossTimeout) {
+            return;
+        }
+
+        event.preventDefault();
+        isSoapPointerDragging = true;
+        activeSoapPointerId = event.pointerId;
+        soapItem.setPointerCapture(event.pointerId);
+        document.body.classList.add('food-dragging');
+        resetSoapScrubState();
+
+        const rect = soapItem.getBoundingClientRect();
+        soapPointerOffsetX = event.clientX - rect.left;
+        soapPointerOffsetY = event.clientY - rect.top;
+        updateSoapPosition(event.clientX, event.clientY);
+    });
+
+    soapItem.addEventListener('pointermove', (event) => {
+        if (activeSoapPointerId === event.pointerId && isSoapPointerDragging) {
+            updateSoapPosition(event.clientX, event.clientY);
+        }
+    });
+
+    soapItem.addEventListener('pointerup', (event) => {
+        if (activeSoapPointerId === event.pointerId) {
+            endSoapPointerDrag();
+        }
+    });
+
+    soapItem.addEventListener('pointercancel', (event) => {
+        if (activeSoapPointerId === event.pointerId) {
+            endSoapPointerDrag();
+        }
+    });
+
+    document.addEventListener('dragover', (e) => {
+        e.preventDefault(); // Allow dropping
+    });
+
+    document.addEventListener('drag', (e) => {
+        if (isDragging) {
+            // Update food item position based on mouse cursor
+            foodItem.style.left = `${e.clientX - offsetX}px`;
+            foodItem.style.top = `${e.clientY - offsetY}px`;
+            foodItem.style.position = 'fixed'; // Ensure it moves with the cursor
+
+            if (isNearMouth(foodItem, frogMouth)) {
+                frogMouth.classList.add('mouth-open');
+            } else {
+                frogMouth.classList.remove('mouth-open');
+            }
+        } else if (isSoapDragging) {
+            soapItem.style.left = `${e.clientX - soapOffsetX}px`;
+            soapItem.style.top = `${e.clientY - soapOffsetY}px`;
+            soapItem.style.position = 'fixed';
+            soapItem.style.transform = '';
+
+            if (isNearMouth(soapItem, frogMouth)) {
+                frogMouth.classList.add('mouth-open');
+            } else {
+                frogMouth.classList.remove('mouth-open');
+            }
+
+            scrubSoapOnFrog(e.clientX, e.clientY);
+        }
+    });
+
+    document.addEventListener('dragend', (e) => {
+        if (!isDragging) {
+            return;
+        }
+
+        isDragging = false;
+        foodItem.style.cursor = 'grab';
+        frogMouth.classList.remove('mouth-open'); // Close mouth if food is released
+
+        if (isNearMouth(foodItem, frogMouth)) {
+            if (coins >= 1) {
+                foodItem.style.display = 'none'; // Temporarily hide food
+                frogMouth.classList.add('chewing'); // Add chewing animation class
+                playSound(eatingSound);
+                feedFrog();
+
+                setTimeout(() => {
+                    frogMouth.classList.remove('chewing'); // Remove chewing animation
+                    foodItem.style.display = 'block'; // Make food visible again (for next drag)
+                    // Reset food item position
+                    foodItem.style.position = 'absolute';
+                    foodItem.style.left = '50%';
+                    foodItem.style.top = '';
+                    foodItem.style.transform = 'translateX(-50%)';
+                }, 2000); // Chewing for 2 seconds
+            } else {
+                alert(translations[currentLanguage].notEnoughCoins);
+                foodItem.style.position = 'absolute';
+                foodItem.style.left = '50%';
+                foodItem.style.top = ''; // Remove top to let bottom take over
+                foodItem.style.transform = 'translateX(-50%)';
+            }
+        } else {
+            // Reset position if not dropped in mouth
+            foodItem.style.position = 'absolute';
+            foodItem.style.left = '50%';
+            foodItem.style.top = ''; // Remove top to let bottom take over
+            foodItem.style.transform = 'translateX(-50%)';
+        }
+    });
+
+    document.addEventListener('dragend', () => {
+        if (!isSoapDragging) {
+            return;
+        }
+
+        isSoapDragging = false;
+        finishSoapDrop();
+    });
+
+    function isNearMouth(food, mouth) {
+        const foodRect = food.getBoundingClientRect();
+        const mouthRect = mouth.getBoundingClientRect();
+
+        // Check for overlap or close proximity
+        const overlapThreshold = 20; // Pixels
+
+        return (
+            foodRect.left < mouthRect.right + overlapThreshold &&
+            foodRect.right > mouthRect.left - overlapThreshold &&
+            foodRect.top < mouthRect.bottom + overlapThreshold &&
+            foodRect.bottom > mouthRect.top - overlapThreshold
+        );
+    }
+
+    // Functions to interact with the frog
+    function feedFrog() {
+        coins -= 1;
+        fullness = Math.min(100, fullness + 20); // Increase fullness
+        toilet = Math.max(0, toilet - 8); // eating makes the need grow
+        happiness = Math.min(100, happiness + 10); // Increase happiness
+        updateStatsDisplay();
+        updateCoinDisplay();
+    }
+
+    function playMinigame() {
+        happiness = Math.min(100, happiness + 25); // Increase happiness
+        fullness = Math.max(0, fullness - 10); // Decrease fullness (from activity)
+        cleanliness = Math.max(0, cleanliness - 5); // Slightly decrease cleanliness
+        updateStatsDisplay();
+    }
+
+    function sleepFrog() {
+        sleep = Math.min(100, sleep + 40); // Increase sleep significantly
+        happiness = Math.min(100, happiness + 15); // Increase happiness
+        fullness = Math.max(0, fullness - 5); // Slightly decrease fullness (from resting)
+        updateStatsDisplay();
+    }
+
+    // Add event listeners to action buttons
+    windowItem.addEventListener('click', () => {
+        oxygen = Math.min(100, oxygen + 15); // Increase oxygen
+        temperature = Math.max(-10, temperature - 5); // Decrease temperature, but not below -10
+        updateStatsDisplay();
+    });
+
+    closeTutorialButton.addEventListener('click', () => {
+        primeAudio();
+        tutorialScreen.classList.add('hidden');
+        gameScreen.classList.remove('hidden');
+        // Show interactive elements and vertical stats
+        interactiveElementsContainer.classList.remove('hidden');
+        verticalStatsContainer.classList.remove('hidden');
+        coinDisplay.classList.remove('hidden'); // Show coin display
+        levelDisplay.classList.remove('hidden'); // Show level display
+        updateCoinDisplay(); // Update coin display with initial value
+        startEyeMovement(); // Start the alternating eye movement
+
+        // Set difficulty multiplier based on selection
+        currentDifficultyKey = 'peaceful'; // fixed difficulty
+        updateDifficultyDisplay();
+        switch (currentDifficultyKey) {
+            case 'peaceful':
+                difficultyMultiplier = 0.5;
+                break;
+            case 'easy':
+                difficultyMultiplier = 1;
+                break;
+            case 'medium':
+                difficultyMultiplier = 1.5;
+                break;
+            case 'hard':
+                difficultyMultiplier = 2;
+                break;
+            case 'hardcore':
+                difficultyMultiplier = 3;
+                break;
+            default:
+                difficultyMultiplier = 1; // Default to easy
+        }
+
+        // Periodic stat decline
+        gameInterval = setInterval(() => {
+            fullness = Math.max(0, fullness - (2 * difficultyMultiplier)); // Fullness declines slowly
+            let cleanlinessDecline = 3;
+            if (poopPresent) {
+                cleanlinessDecline = 15; // 5 times faster decline if poop is present
+            }
+            cleanliness = Math.max(0, cleanliness - (cleanlinessDecline * difficultyMultiplier)); // Cleanliness declines a bit faster
+            happiness = Math.max(0, happiness - (1 * difficultyMultiplier)); // Happiness declines slowly
+            sleep = Math.max(0, sleep - (2 * difficultyMultiplier)); // Sleep declines at a moderate rate
+            toilet = Math.max(0, toilet - (2.5 * difficultyMultiplier)); // The need for the toilet grows
+            oxygen = Math.max(0, oxygen - (5 * difficultyMultiplier)); // Oxygen declines at 1% per second (5% every 5 seconds)
+            // Temperature will fluctuate, for now a slight drift
+            temperature = temperature - (0.5 * difficultyMultiplier);
+            // Ensure temperature stays within a reasonable range, e.g., -10 to 40 for now
+            temperature = Math.max(-10, Math.min(40, temperature));
+            if (temperature < 10 || temperature > 30) { happiness = Math.max(0, happiness - (2 * difficultyMultiplier)); } // outside comfort range 10-30 C
+            updateStatsDisplay();
+            checkGameOver();
+        }, 5000); // Every 5 seconds
+
+        // Level up every 60 seconds
+        levelInterval = setInterval(() => {
+            timeToNextLevelCounter--;
+            timeToNextLevelAmountElement.textContent = timeToNextLevelCounter;
+
+            if (timeToNextLevelCounter <= 0) {
+                if (level < 10) {
+                    level++;
+                    timeToNextLevelCounter = 60; // Reset counter
+                    updateLevelDisplay();
+                } else {
+                    clearInterval(levelInterval); // the last level ran out = 10 minutes survived
+                    checkWinCondition(true);
+                }
+            }
+        }, 1000); // Update every second
+    });
+
+    function checkGameOver() {
+        let deathReason = "";
+        if (fullness <= 0) {
+            deathReason = translations[currentLanguage].deathStarved;
+        } else if (cleanliness <= 0) {
+            deathReason = translations[currentLanguage].deathFilth;
+        } else if (happiness <= 0) {
+            deathReason = translations[currentLanguage].deathSadness;
+        } else if (sleep <= 0) {
+            deathReason = translations[currentLanguage].deathTired;
+        } else if (toilet <= 0) {
+            deathReason = translations[currentLanguage].deathToilet;
+        } else if (oxygen <= 0) {
+            deathReason = translations[currentLanguage].deathOxygen;
+        } else if (temperature <= -10) {
+            deathReason = translations[currentLanguage].deathFrozen;
+        } else if (temperature >= 35) {
+            deathReason = translations[currentLanguage].deathOverheated;
+        }
+
+        if (deathReason !== "") {
+            triggerGameOver(deathReason);
+        }
+    }
+
+    function checkWinCondition(finished) {
+        if (finished) {
+            achUnlock('win');
+            clearInterval(gameInterval);
+            clearInterval(poopSpawnInterval);
+            clearInterval(levelInterval);
+            clearTimeout(specialLossTimeout);
+            specialLossTimeout = null;
+            updateDifficultyDisplay();
+            gameScreen.classList.add('hidden');
+            winScreen.classList.remove('hidden'); // Assuming winScreen exists
+        }
+    }
+
+    function disableGameInteractions() {
+        // Disable room navigation buttons
+        goToKitchenButton.disabled = true;
+        goToBathroomButton.disabled = true;
+        goToBedroomButton.disabled = true;
+        goToPlayroomButton.disabled = true;
+        goToJobButton.disabled = true;
+
+        // Disable action buttons
+        blanket.style.pointerEvents = 'none';
+        ball.style.pointerEvents = 'none';
+
+        // Disable food item dragging
+        foodItem.draggable = false;
+        foodItem.style.cursor = 'default';
+        soapItem.draggable = false;
+        soapItem.style.cursor = 'default';
+
+        // Disable poop item clicking
+        poopItem.style.pointerEvents = 'none';
+        frogContainer.style.pointerEvents = 'none';
+        windowItem.style.pointerEvents = 'none';
+        furnaceItem.style.pointerEvents = 'none';
+        soapItem.style.pointerEvents = 'none';
+    }
+
+    goToKitchenButton.addEventListener('click', () => showRoom(kitchenRoom));
+    goToBathroomButton.addEventListener('click', () => showRoom(bathroomRoom));
+    goToBedroomButton.addEventListener('click', () => showRoom(bedroomRoom));
+    goToPlayroomButton.addEventListener('click', () => showRoom(playroomRoom));
+    goToJobButton.addEventListener('click', () => showRoom(jobRoom));
+
+    // Eye movement logic
+    function movePupil(eye, pupil, targetX, targetY) {
+        const eyeRect = eye.getBoundingClientRect();
+        const eyeCenterX = eyeRect.left + eyeRect.width / 2;
+        const eyeCenterY = eyeRect.top + eyeRect.height / 2;
+
+        const angle = Math.atan2(targetY - eyeCenterY, targetX - eyeCenterX);
+        const distance = Math.min(eyeRect.width / 4, Math.hypot(targetX - eyeCenterX, targetY - eyeCenterY));
+
+        const pupilX = distance * Math.cos(angle);
+        const pupilY = distance * Math.sin(angle);
+
+        pupil.style.transform = `translate(-50%, -50%) translate(${pupilX / (S || 1)}px, ${pupilY / (S || 1)}px)`;
+    }
+
+    let isLookingAtCursor = true;
+    let eyeMovementInterval;
+
+    function getRandomTime() {
+        return Math.floor(Math.random() * (5000 - 2000 + 1)) + 2000; // 2 to 5 seconds
+    }
+
+    function startEyeMovement() {
+        return; // gaze is handled by the new gaze system
+        clearInterval(eyeMovementInterval); // Clear any existing interval
+
+        const frogContainer = document.getElementById('frog-container');
+        const frogRect = frogContainer.getBoundingClientRect();
+        const playerTargetX = frogRect.left + frogRect.width / 2;
+        const playerTargetY = frogRect.top + frogRect.height / 2;
+
+        function alternateLook() {
+            if (isLookingAtCursor) {
+                // Look at cursor (handled by mousemove event)
+                gameScreen.addEventListener('mousemove', handleMouseMove);
+                gameScreen.removeEventListener('mousemove', handlePlayerLook); // Ensure player look is off
+            } else {
+                // Look at player (fixed point)
+                gameScreen.removeEventListener('mousemove', handleMouseMove); // Stop following cursor
+                handlePlayerLook(); // Immediately look at player
+                gameScreen.addEventListener('mousemove', handlePlayerLook); // Keep looking at player even if mouse moves
+            }
+            isLookingAtCursor = !isLookingAtCursor;
+            eyeMovementInterval = setTimeout(alternateLook, getRandomTime());
+        }
+
+        function handleMouseMove(e) {
+            movePupil(eyeLeft, pupilLeft, e.clientX, e.clientY);
+            movePupil(eyeRight, pupilRight, e.clientX, e.clientY);
+        }
+
+        function handlePlayerLook() {
+            // To center the pupils, we need to pass the center of each eye as the target coordinates.
+            const eyeLeftRect = eyeLeft.getBoundingClientRect();
+            const eyeLeftCenterX = eyeLeftRect.left + eyeLeftRect.width / 2;
+            const eyeLeftCenterY = eyeLeftRect.top + eyeLeftRect.height / 2;
+
+            const eyeRightRect = eyeRight.getBoundingClientRect();
+            const eyeRightCenterX = eyeRightRect.left + eyeRightRect.width / 2;
+            const eyeRightCenterY = eyeRightRect.top + eyeRightRect.height / 2;
+
+            movePupil(eyeLeft, pupilLeft, eyeLeftCenterX, eyeLeftCenterY);
+            movePupil(eyeRight, pupilRight, eyeRightCenterX, eyeRightCenterY);
+        }
+
+        // Initial call
+        alternateLook();
+    }
+
+
+
+    // ===== Visual/interaction additions =====
+    const frogSlot = document.getElementById('frog-slot');
+
+    // Items swing with the motion of the cursor/finger
+    const swingers = [foodItem, soapItem, frogContainer].map(el => ({ el, x: el.getBoundingClientRect().left, r: 0 }));
+    (function swing() {
+        swingers.forEach(s => {
+            const x = s.el.getBoundingClientRect().left;
+            const target = Math.max(-35, Math.min(35, (x - s.x) * 2.5));
+            s.x = x;
+            s.r += (target - s.r) * 0.25;
+            s.el.style.rotate = Math.abs(s.r) < 0.1 ? '' : `${s.r}deg`;
+        });
+        requestAnimationFrame(swing);
+    })();
+
+    // Throwable ball in the playroom
+    const ball = document.getElementById('ball-item');
+    let bs = null;
+
+    function resetBall() {
+        ball.style.position = ball.style.left = ball.style.top = '';
+        bs = null;
+    }
+
+    function flyBall() {
+        if (!bs || !bs.fly) return;
+        if (gameScreen.classList.contains('hidden')) { resetBall(); return; }
+        const sc = roomDisplay.getBoundingClientRect();
+        const floorY = sc.bottom - ball.offsetHeight - 14 * S, maxX = sc.right - ball.offsetWidth;
+        bs.vy += 0.6;
+        bs.x += bs.vx;
+        bs.y += bs.vy;
+        if (bs.x < sc.left || bs.x > maxX) { bs.vx *= -0.8; bs.x = Math.max(sc.left, Math.min(maxX, bs.x)); }
+        if (bs.y < sc.top) { bs.y = sc.top; bs.vy = Math.abs(bs.vy) * 0.5; }
+        if (bs.y >= floorY) {
+            bs.y = floorY;
+            if (Math.abs(bs.vy) < 2.5) {
+                bs.vy = 0;
+                bs.vx *= 0.9;
+                if (Math.abs(bs.vx) < 0.3) { // ball stays lying on the floor
+                    ball.style.position = 'absolute';
+                    ball.style.left = `${bs.x - sc.left}px`;
+                    ball.style.top = `${bs.y - sc.top}px`;
+                    bs = null;
+                    return;
+                }
+            } else { bs.vy *= -0.7; bs.vx *= 0.95; }
+        }
+        ball.style.left = `${bs.x}px`;
+        ball.style.top = `${bs.y}px`;
+        if (!bs.hit && isOverlapping(ball, frogBody)) {
+            bs.hit = true;
+            achUnlock('ball');
+            bs.vy = -Math.abs(bs.vy) - 4;
+            happiness = Math.min(100, happiness + 8);
+            fullness = Math.max(0, fullness - 2);
+            cleanliness = Math.max(0, cleanliness - 1);
+            updateStatsDisplay();
+            frogContainer.classList.add('frog-hop');
+            setTimeout(() => frogContainer.classList.remove('frog-hop'), 500);
+        }
+        requestAnimationFrame(flyBall);
+    }
+
+    ball.addEventListener('pointerdown', e => {
+        if (specialLossTimeout || (bs && bs.fly)) return;
+        e.preventDefault();
+        ball.setPointerCapture(e.pointerId);
+        const r = ball.getBoundingClientRect();
+        bs = { dx: e.clientX - r.left, dy: e.clientY - r.top, x: r.left, y: r.top, vx: 0, vy: 0, drag: true, hit: false, t: 0 };
+        ball.style.position = 'fixed';
+        ball.style.left = `${r.left}px`;
+        ball.style.top = `${r.top}px`;
+    });
+    ball.addEventListener('pointermove', e => {
+        if (!bs || !bs.drag) return;
+        const nx = e.clientX - bs.dx, ny = e.clientY - bs.dy;
+        bs.vx = Math.max(-40, Math.min(40, nx - bs.x));
+        bs.vy = Math.max(-40, Math.min(40, ny - bs.y));
+        bs.x = nx;
+        bs.y = ny;
+        ball.style.left = `${nx}px`;
+        ball.style.top = `${ny}px`;
+    });
+    ['pointerup', 'pointercancel'].forEach(t => ball.addEventListener(t, () => {
+        if (!bs || !bs.drag) return;
+        bs.drag = false;
+        bs.fly = true;
+        flyBall();
+    }));
+
+
+    // ===== Jump scare: 0.1% chance every second, lasts 0.5 s =====
+    const scare = document.createElement('div');
+    scare.id = 'scare';
+    scare.innerHTML = '<div class="scare-frog"><div class="sf-eye l"><i></i></div><div class="sf-eye r"><i></i></div><div class="sf-mouth"></div></div>';
+    document.body.appendChild(scare);
+    let scaring = false;
+    setInterval(() => {
+        if (scaring || gameScreen.classList.contains('hidden') || specialLossTimeout || Math.random() >= 0.001) return;
+        scaring = true;
+        scare.style.setProperty('--k', Math.min(innerHeight * 0.85 / 80, innerWidth * 0.95 / 110));
+        scare.classList.add('on');
+        playSound(booSound);
+        setTimeout(() => { scare.classList.remove('on'); scaring = false; achUnlock('scare'); }, 500); // achievement pops right after the scare
+    }, 1000);
+
+
+    // ===== Sleeping: drag the blanket over the frog =====
+    var sceneReady = false;
+    const blanket = document.getElementById('blanket-item');
+    let covered = false, blanketDrag = false, woodDrag = null, boomGaze = null;
+    function setCovered(on) {
+        covered = on;
+        blanket.classList.toggle('covering', on);
+        frogBody.classList.toggle('frog-sleeping', on);
+    }
+    function onRoomChange() {
+        gameScreen.dataset.room = currentRoom;
+        if (!sceneReady) return;
+        roomDisplay.classList.toggle('bed', currentRoom === 'bedroom');
+        if (currentRoom !== 'bedroom') setCovered(false);
+        else resetFrogPos();
+        if (currentRoom !== 'bathroom') endToilet(false, true);
+    }
+    blanket.addEventListener('pointerdown', e => {
+        if (specialLossTimeout) return;
+        e.preventDefault();
+        blanket.setPointerCapture(e.pointerId);
+        setCovered(false); // pulling the blanket off wakes the frog
+        blanketDrag = true;
+        Object.assign(blanket.style, { position: 'fixed', bottom: 'auto', left: `${e.clientX - 45 * S}px`, top: `${e.clientY - 23 * S}px` });
+    });
+    blanket.addEventListener('pointermove', e => {
+        if (!blanketDrag) return;
+        blanket.style.left = `${e.clientX - 45 * S}px`;
+        blanket.style.top = `${e.clientY - 23 * S}px`;
+    });
+    ['pointerup', 'pointercancel'].forEach(t => blanket.addEventListener(t, () => {
+        if (!blanketDrag) return;
+        blanketDrag = false;
+        const onFrog = isOverlapping(blanket, frogBody);
+        Object.assign(blanket.style, { position: '', bottom: '', left: '', top: '' });
+        if (onFrog && currentRoom === 'bedroom') setCovered(true);
+    }));
+    setInterval(() => { // +5 sleep per second while covered
+        if (!covered || gameScreen.classList.contains('hidden')) return;
+        const wasLow = sleep < 100;
+        sleep = Math.min(100, sleep + 5);
+        updateStatsDisplay();
+        if (sleep >= 100) { if (wasLow) achUnlock('sleep_ok'); setCovered(false); }
+    }, 1000);
+
+    // ===== Job: catch flies with the frog's tongue =====
+    function placeFly(f) {
+        f.style.left = `${20 + Math.random() * (jobRoom.clientWidth - 60)}px`;
+        f.style.top = `${40 + Math.random() * (jobRoom.clientHeight * 0.55 - 40)}px`;
+    }
+    function catchFly(f) {
+        const fr = f.getBoundingClientRect(), br = frogBody.getBoundingClientRect();
+        const cx = br.left + br.width / 2, cy = br.top + br.height * 0.7;
+        const tx = fr.left + fr.width / 2, ty = fr.top + fr.height / 2;
+        const t = document.createElement('div');
+        t.className = 'tongue';
+        t.style.cssText = `left:${cx}px;top:${cy}px;width:${Math.hypot(tx - cx, ty - cy)}px;rotate:${Math.atan2(ty - cy, tx - cx)}rad`;
+        document.body.appendChild(t);
+        setTimeout(() => t.remove(), 180);
+        clearInterval(f._t);
+        f.remove();
+        coins = Math.min(MAX_COINS, coins + 2);
+        if (++fliesCaught >= 5) achUnlock('flies5');
+        fullness = Math.max(0, fullness - 10);
+        cleanliness = Math.max(0, cleanliness - 10);
+        happiness = Math.max(0, happiness - 10);
+        sleep = Math.max(0, sleep - 10);
+        updateCoinDisplay();
+        updateStatsDisplay();
+    }
+    setInterval(() => {
+        if (currentRoom !== 'job' || gameScreen.classList.contains('hidden') || specialLossTimeout) return;
+        if (jobRoom.querySelectorAll('.job-fly').length >= 4) return;
+        const f = document.createElement('div');
+        f.className = 'job-fly';
+        placeFly(f);
+        jobRoom.appendChild(f);
+        f.addEventListener('pointerdown', e => { e.preventDefault(); if (!specialLossTimeout) catchFly(f); });
+        f._t = setInterval(() => placeFly(f), 1100);
+    }, 1500);
+
+
+    // ===== Toilet: drop the frog on it =====
+    const toiletItem = document.getElementById('toilet-item');
+    let onToilet = false;
+    function sitOnToilet() {
+        const sc = roomDisplay.getBoundingClientRect(), tr = toiletItem.getBoundingClientRect(), k = S || 1;
+        walk.active = false;
+        frogContainer.classList.remove('walking');
+        walk.x = tr.left + tr.width / 2 - sc.left - 75 * k;
+        walk.b = sc.bottom - tr.bottom + 62 * 1.55 * k; // seat height of the 1.55x toilet
+        frogSlot.style.left = `${walk.x}px`;
+        frogSlot.style.bottom = `${walk.b}px`;
+        onToilet = true;
+        frogBody.classList.add('frog-straining');
+    }
+    function endToilet(done, reset) {
+        if (!onToilet) return;
+        onToilet = false;
+        frogBody.classList.remove('frog-straining');
+        if (done) {
+            achUnlock('toilet_ok');
+            toiletItem.classList.add('flush');
+            setTimeout(() => toiletItem.classList.remove('flush'), 1400);
+            happiness = Math.min(100, happiness + 5);
+            updateStatsDisplay();
+            frogContainer.classList.add('frog-hop');
+            setTimeout(() => frogContainer.classList.remove('frog-hop'), 500);
+            walk.b = Math.max(10, walk.b - 60 * (S || 1)); // steps down in front of the toilet
+            frogSlot.style.bottom = `${walk.b}px`;
+            walk.idle = 2;
+        }
+        if (reset) resetFrogPos();
+    }
+    let toiletTicks = 0;
+    setInterval(() => {
+        if (gameScreen.classList.contains('hidden')) return;
+        if (onToilet) {
+            toilet = Math.min(100, toilet + 8);
+            updateStatsDisplay();
+            if (toilet >= 100) endToilet(true, false);
+        }
+        document.getElementById('toilet-bar').classList.toggle('low', toilet < 30);
+        if (toilet < 30 && !onToilet && ++toiletTicks % 6 === 0) { // desperate little hops
+            frogContainer.classList.add('frog-hop');
+            setTimeout(() => frogContainer.classList.remove('frog-hop'), 500);
+        }
+    }, 1000);
+
+    // ===== Walking frog (stays inside the current room) =====
+    const walk = { active: false, tx: 0, tb: 0, x: null, b: null, idle: 2 };
+    const rng = (a, b) => a + Math.random() * (b - a);
+    const FEET = 27; // legs hang this far below the body
+    function sceneBox() {
+        const k = S || 1, sc = roomDisplay.getBoundingClientRect(), Fh = sc.height * 0.34;
+        return { sc, k, minX: 6 * k, maxX: sc.width - 250 * k, minB: (FEET + 10) * k, maxB: Math.max((FEET + 10) * k + 1, Math.min(Fh + 22 * k, sc.height - 158 * k)) };
+    }
+    function resetFrogPos() {
+        walk.active = false;
+        walk.x = null;
+        frogContainer.classList.remove('walking');
+        frogSlot.style.left = frogSlot.style.bottom = '';
+    }
+    function handlingItem() {
+        return foodItem.style.position === 'fixed' || soapItem.style.position === 'fixed' || blanketDrag || (bs && (bs.drag || bs.fly));
+    }
+    function frogBusy() {
+        return isFrogPickedUp || currentRoom === 'bedroom' || gameScreen.classList.contains('hidden') || specialLossTimeout ||
+            frogBody.classList.contains('frog-dead') || frogMouth.classList.contains('mouth-open') || onToilet || handlingItem();
+    }
+    function pickWalkTarget() {
+        const B = sceneBox(), k = B.k;
+        const things = [];
+        if (poopPresent && !poopItem.classList.contains('hidden')) things.push(poopItem);
+        if (currentRoom === 'kitchen') things.push(foodItem);
+        if (currentRoom === 'bathroom') things.push(soapItem);
+        if (currentRoom === 'playroom') things.push(ball);
+        let tx, tb;
+        if (things.length && Math.random() < 0.45) { // wander over to an object
+            const el = things[Math.floor(Math.random() * things.length)];
+            walk.goal = el;
+            const r = el.getBoundingClientRect();
+            tx = r.left + r.width / 2 - B.sc.left - 75 * k;
+            tb = B.sc.bottom - r.bottom + (FEET + (el === poopItem ? 14 : 0)) * k; // onto the pile, not behind it
+        } else {
+            walk.goal = null;
+            tx = rng(B.minX, B.maxX);
+            tb = rng(B.minB, B.maxB);
+        }
+        walk.tx = Math.max(B.minX, Math.min(B.maxX, tx));
+        walk.tb = Math.max(B.minB, Math.min(B.maxB, tb));
+        walk.active = true;
+        frogContainer.classList.add('walking');
+    }
+    let lastT = performance.now();
+    (function walkLoop(now) {
+        requestAnimationFrame(walkLoop);
+        const dt = Math.min(0.05, (now - lastT) / 1000);
+        lastT = now;
+        if (frogBusy()) {
+            if (walk.active) { walk.active = false; frogContainer.classList.remove('walking'); }
+            walk.idle = Math.max(walk.idle, 1.5);
+            return;
+        }
+        if (walk.x === null) {
+            walk.x = frogSlot.offsetLeft;
+            walk.b = roomDisplay.clientHeight - (frogSlot.offsetTop + frogSlot.offsetHeight);
+        }
+        if (!walk.active) {
+            walk.idle -= dt;
+            if (walk.idle <= 0) pickWalkTarget();
+            return;
+        }
+        const dx = walk.tx - walk.x, db = (walk.tb - walk.b) * 1.6; // depth moves slower
+        const dist = Math.hypot(dx, db), step = 75 * (S || 1) * dt;
+        if (dist <= step) {
+            walk.x = walk.tx;
+            walk.b = walk.tb;
+            walk.active = false;
+            walk.idle = rng(1.5, 5);
+            frogContainer.classList.remove('walking');
+            if (walk.goal === poopItem && poopPresent) {
+                if (Math.random() < SLIP_CHANCE) { slipOnPoop(); return; }
+                poopItem.classList.add('stepped'); // squelch, but he stays upright this time
+                setTimeout(() => poopItem.classList.remove('stepped'), 1200);
+            }
+            if (Math.random() < 0.3) {
+                frogContainer.classList.add('frog-hop');
+                setTimeout(() => frogContainer.classList.remove('frog-hop'), 500);
+            }
+        } else {
+            walk.x += dx / dist * step;
+            walk.b += db / dist * step / 1.6;
+        }
+        frogSlot.style.left = `${walk.x}px`;
+        frogSlot.style.bottom = `${walk.b}px`;
+    })(performance.now());
+    addEventListener('resize', resetFrogPos);
+
+    // ===== Gaze: the eyes are drawn to things in the room =====
+    const cursorPos = { x: innerWidth / 2, y: innerHeight / 2 };
+    document.addEventListener('pointermove', e => { cursorPos.x = e.clientX; cursorPos.y = e.clientY; });
+    const centerOf = el => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+    let gazeGet = null, gazeUntil = 0;
+    function pickGaze() {
+        const c = [{ w: 3, get: () => cursorPos }, { w: 2, get: () => null }]; // null = look straight out at the player
+        const add = (el, w) => { if (el) c.push({ w, get: () => centerOf(el) }); };
+        if (poopPresent && !poopItem.classList.contains('hidden')) add(poopItem, 6);
+        add(windowItem, 1.5);
+        add(furnaceItem, 1.5);
+        if (currentRoom === 'kitchen') add(foodItem, 4);
+        if (currentRoom === 'bathroom') { add(soapItem, 4); add(toiletItem, 3); }
+        if (currentRoom === 'playroom') add(ball, 4);
+        if (currentRoom === 'bedroom') { add(blanket, 3); add(document.getElementById('bed-item'), 1); }
+        if (currentRoom === 'job') jobRoom.querySelectorAll('.job-fly').forEach(f => add(f, 5));
+        if (walk.active) {
+            const B = sceneBox();
+            c.push({ w: 6, get: () => ({ x: B.sc.left + walk.tx + 75 * B.k, y: B.sc.bottom - walk.tb + 20 * B.k }) });
+        }
+        let r = Math.random() * c.reduce((s, o) => s + o.w, 0);
+        return (c.find(o => (r -= o.w) <= 0) || c[0]).get;
+    }
+    (function gazeLoop(now) {
+        requestAnimationFrame(gazeLoop);
+        if (gameScreen.classList.contains('hidden') || document.body.classList.contains('tbc') || frogBody.classList.contains('frog-dead') || frogBody.classList.contains('frog-sleeping')) return;
+        const busyItem = (bs && (bs.drag || bs.fly)) ? ball : foodItem.style.position === 'fixed' ? foodItem : soapItem.style.position === 'fixed' ? soapItem : blanketDrag ? blanket : woodDrag ? woodDrag : null;
+        let get;
+        if (boomGaze) { get = boomGaze; gazeUntil = 0; } // everyone stares at the exploding furnace
+        else if (busyItem) { get = () => centerOf(busyItem); gazeUntil = 0; }
+        else {
+            if (now > gazeUntil || !gazeGet) { gazeGet = pickGaze(); gazeUntil = now + rng(1200, 3600); }
+            get = gazeGet;
+        }
+        const p = get();
+        [[eyeLeft, pupilLeft], [eyeRight, pupilRight]].forEach(([eye, pupil]) => {
+            const t = p || centerOf(eye);
+            movePupil(eye, pupil, t.x, t.y);
+        });
+    })(performance.now());
+    sceneReady = true;
+
+
+    // ===== Full-screen scaling + menu animation =====
+    var S = 1;
+    function fit() {
+        S = Math.max(0.7, Math.min(2.6, Math.min(innerWidth / 700, innerHeight / 520)));
+        const st = document.documentElement.style;
+        st.setProperty('--s', S);
+        st.setProperty('--u', `${S}px`);
+        st.setProperty('--h', Math.max(1, Math.min(1.5, S * 0.6)));
+    }
+    fit();
+    addEventListener('resize', fit);
+    updateStatsDisplay(); // show the values right from the start
+
+    document.getElementById('fs-btn').addEventListener('click', () => {
+        if (document.fullscreenElement) document.exitFullscreen();
+        else document.documentElement.requestFullscreen();
+    });
+
+    const fxBox = document.getElementById('mb-fx');
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    for (let i = 0; i < 18; i++) {
+        const b = document.createElement('i');
+        const sz = rnd(5, 17);
+        b.className = 'bub';
+        b.style.cssText = `left:${rnd(0, 100)}%;width:${sz}px;height:${sz}px;--d:${rnd(8, 18)}s;--dl:-${rnd(0, 18)}s;--dx:${rnd(-30, 30)}px`;
+        fxBox.appendChild(b);
+    }
+    for (let i = 0; i < 16; i++) {
+        const f = document.createElement('i');
+        f.className = 'ff';
+        f.style.cssText = `left:${rnd(0, 100)}%;top:${rnd(12, 70)}%;--d:${rnd(4, 9)}s;--dl:-${rnd(0, 6)}s;--dx:${rnd(-7, 7)}vw;--dy:${rnd(-7, 7)}vh`;
+        fxBox.appendChild(f);
+    }
+    // the menu frog's pupils follow the cursor
+    const menuEyes = document.querySelectorAll('.mf-eye');
+    document.addEventListener('mousemove', e => {
+        menuEyes.forEach(eye => {
+            const r = eye.getBoundingClientRect();
+            const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+            const d = Math.hypot(dx, dy) || 1;
+            const k = Math.min(1, d / 250) * r.width * 0.2;
+            eye.firstElementChild.style.transform = `translate(${dx / d * k}px, ${dy / d * k}px)`;
+        });
+    });
+
+
+    // nothing can be selected or dragged by the browser
+    document.addEventListener('selectstart', e => e.preventDefault());
+    document.addEventListener('dragstart', e => e.preventDefault());
+
+
+    // the frog counts as "over" the furnace/window when its centre (= the cursor) is on it
+    function frogCenterOver(el) {
+        const r = el.getBoundingClientRect(); // the frog is held by its centre, so the cursor is where it "is" (the frog itself lags a few ms behind)
+        return cursorPos.x > r.left && cursorPos.x < r.right && cursorPos.y > r.top && cursorPos.y < r.bottom;
+    }
+
+
+
+    // ===== Achievements: saved in localStorage only if the player agrees =====
+    // Add achievements here, e.g.  scare: { hidden: true, en: ['Name', 'Description'], sk: ['Názov', 'Popis'] },
+    // Triggers already wired in the game: win, scare, toilet_ok, sleep_ok, flies5, ball and one per death (see DEATH_ACH).
+    const ACH = {
+        win: { hidden: true, en: ['Still Breathing', ''], sk: ['Stále Dýcha', ''] },
+        scare: { hidden: true, en: ['Poopy Pants', ''], sk: ['Posraté Gate', ''] },
+        slip: { hidden: true, en: ['Shitty Situation', ''], sk: ['Situácia Na Hovno', ''] },
+        d_burned: { hidden: true, en: ['I Smell Something Smoked', ''], sk: ['Cítim Údené', ''] },
+        d_window: { hidden: true, en: ['Window of Opportunity', ''], sk: ['Okno príležitostí', ''] },
+        boom: { hidden: true, en: ['Try Slower Next Time', ''], sk: ['Nabudúce skús pomalšie', ''] },
+        quantum: { hidden: true, en: ["Schrödinger's Frog", ''], sk: ['Schrödingerova žaba', ''] },
+    };
+    const DEATH_ACH = { deathStarved: 'd_hunger', deathFilth: 'd_filth', deathSadness: 'd_sadness', deathTired: 'd_tired', deathOxygen: 'd_oxygen', deathFrozen: 'd_frozen', deathOverheated: 'd_overheated', deathToilet: 'd_toilet', deathSoapEaten: 'd_soap', deathBurned: 'd_burned', deathWindowThrown: 'd_window', deathSlipped: 'slip', deathQuantum: 'quantum', deathFurnaceBoom: 'boom' };
+    const store = {
+        consent() { try { return localStorage.getItem('ff_consent'); } catch (e) { return null; } },
+        get(k) { try { return this.consent() === 'yes' ? localStorage.getItem('ff_' + k) : null; } catch (e) { return null; } },
+        set(k, v) { try { if (this.consent() === 'yes') localStorage.setItem('ff_' + k, v); } catch (e) {} }
+    };
+    let fliesCaught = 0;
+    const unlocked = new Set();
+    try { JSON.parse(store.get('ach') || '[]').forEach(id => { if (ACH[id]) unlocked.add(id); }); } catch (e) {}
+    const saveAch = () => store.set('ach', JSON.stringify([...unlocked]));
+    const achLang = () => (currentLanguage === 'sk' ? 'sk' : 'en');
+    function achToast(id) {
+        const t = document.createElement('div');
+        t.className = 'ach-toast';
+        t.innerHTML = '<div class="ach-ico">🏆</div><div><small></small><b></b></div>';
+        t.querySelector('small').textContent = translations[currentLanguage].achUnlocked;
+        t.querySelector('b').textContent = ACH[id][achLang()][0];
+        for (let i = 0; i < 12; i++) { // burst of sparks
+            const s = document.createElement('i'), a = Math.random() * Math.PI * 2, d = 60 + Math.random() * 70;
+            s.className = 'spark';
+            s.style.cssText = `--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px`;
+            t.appendChild(s);
+        }
+        document.getElementById('ach-toasts').appendChild(t);
+        setTimeout(() => t.remove(), 4500);
+    }
+    function achUnlock(id) {
+        if (!ACH[id] || unlocked.has(id)) return;
+        unlocked.add(id);
+        saveAch();
+        achToast(id);
+    }
+    function achOnDeath(reason) {
+        const T = translations[currentLanguage];
+        const key = Object.keys(T).find(k => /^death/.test(k) && T[k] === reason);
+        if (key && DEATH_ACH[key]) achUnlock(DEATH_ACH[key]);
+    }
+    const achScreen = document.getElementById('achievements-screen');
+    function renderAch() {
+        const T = translations[currentLanguage], list = document.getElementById('ach-list');
+        list.innerHTML = '';
+        Object.keys(ACH).forEach(id => {
+            const a = ACH[id], on = unlocked.has(id), show = on || !a.hidden;
+            const c = document.createElement('div');
+            c.className = 'ach-card ' + (on ? 'on' : 'off');
+            c.innerHTML = `<div class="ach-ico">${on ? '🏆' : '🔒'}</div><div><b></b><span></span></div>`;
+            c.querySelector('b').textContent = show ? a[achLang()][0] : '???';
+            c.querySelector('span').textContent = show ? (a[achLang()][1] || '') : T.achHidden;
+            list.appendChild(c);
+        });
+        const total = Object.keys(ACH).length;
+        if (!total) list.textContent = T.achNone;
+        document.getElementById('ach-summary').textContent = total ? `${T.achCount} ${unlocked.size} / ${total}` : '';
+        const saved = store.consent() === 'yes';
+        document.getElementById('ach-note').textContent = saved ? '' : T.achNotSaved;
+        document.getElementById('ach-enable-button').classList.toggle('hidden', saved);
+    }
+    const consentBar = document.getElementById('consent-bar');
+    if (store.consent() === null) consentBar.classList.remove('hidden');
+    function setConsent(v) {
+        try { localStorage.setItem('ff_consent', v); } catch (e) {}
+        consentBar.classList.add('hidden');
+        if (v === 'yes') saveAch();
+        if (!achScreen.classList.contains('hidden')) renderAch();
+    }
+    document.getElementById('consent-yes').addEventListener('click', () => setConsent('yes'));
+    document.getElementById('consent-no').addEventListener('click', () => setConsent('no'));
+    document.getElementById('ach-enable-button').addEventListener('click', () => setConsent('yes'));
+    document.getElementById('ach-open-button').addEventListener('click', () => {
+        welcomeScreen.classList.add('hidden');
+        achScreen.classList.remove('hidden');
+        renderAch();
+    });
+    document.getElementById('ach-back-button').addEventListener('click', () => {
+        achScreen.classList.add('hidden');
+        welcomeScreen.classList.remove('hidden');
+    });
+    let resetArmed = null;
+    const resetBtn = document.getElementById('ach-reset-button');
+    resetBtn.addEventListener('click', () => {
+        const T = translations[currentLanguage];
+        if (!resetArmed) {
+            resetBtn.textContent = T.achSure;
+            resetArmed = setTimeout(() => { resetBtn.textContent = T.achReset; resetArmed = null; }, 3000);
+            return;
+        }
+        clearTimeout(resetArmed);
+        resetArmed = null;
+        resetBtn.textContent = T.achReset;
+        unlocked.clear();
+        try { if (store.consent() === 'yes') localStorage.removeItem('ff_ach'); } catch (e) {}
+        renderAch();
+    });
+
+    // intro: click to skip the slow fade-in; already seen intros play quickly
+    const introScreen = document.getElementById('tutorial-screen');
+    if (store.get('intro_seen')) introScreen.classList.add('skip');
+    introScreen.addEventListener('click', () => introScreen.classList.add('skip'));
+    document.getElementById('close-tutorial-button').addEventListener('click', () => store.set('intro_seen', '1'));
+
+
+
+    // ===== Slipping on poop (the frog walks into it on its own) =====
+    function endGameForSpecial(deathKey, ms) {
+        if (specialLossTimeout) return;
+        clearInterval(gameInterval);
+        clearInterval(poopSpawnInterval);
+        clearInterval(levelInterval);
+        disableGameInteractions();
+        poopItem.style.pointerEvents = 'none';
+        walk.active = false;
+        frogContainer.classList.remove('walking');
+        specialLossTimeout = setTimeout(() => triggerGameOver(translations[currentLanguage][deathKey]), ms);
+    }
+    const SLIP_CHANCE = 1; // chance to slip when the frog steps onto poop (1 = always)
+    function slipOnPoop() {
+        if (specialLossTimeout) return;
+        achUnlock('slip'); // pops up the moment he slips
+        poopItem.classList.remove('stepped');
+        frogContainer.classList.add('slipping');
+        poopItem.classList.add('squashed');
+        endGameForSpecial('deathSlipped', 2800);
+    }
+
+    // ===== Quantum tunnelling: 0.1 % chance every second =====
+    const QUANTUM_CHANCE = 0.001;
+    function quantumTunnel() {
+        if (specialLossTimeout) return;
+        const b = frogBody.getBoundingClientRect();
+        achUnlock('quantum');
+        frogContainer.classList.add('tunneling');
+        const ring = document.createElement('div');
+        ring.className = 'qring';
+        ring.style.left = `${b.left + b.width / 2}px`;
+        ring.style.top = `${b.top + b.height / 2}px`;
+        document.body.appendChild(ring);
+        setTimeout(() => ring.remove(), 1300);
+        endGameForSpecial('deathQuantum', 3500);
+    }
+    setInterval(() => {
+        if (gameScreen.classList.contains('hidden') || specialLossTimeout || Math.random() >= QUANTUM_CHANCE) return;
+        quantumTunnel();
+    }, 1000);
+
+
+    // ===== Wood for the furnace: 1 coin, +2 C, but a 10 % chance that the furnace explodes =====
+    const FURNACE_BOOM_CHANCE = 0.1;
+    const woodItem = document.getElementById('wood-item');
+    const pointOver = (el, x, y) => { const r = el.getBoundingClientRect(); return x > r.left && x < r.right && y > r.top && y < r.bottom; };
+    function clearTbc() {
+        document.body.classList.remove('tbc');
+        const t = document.getElementById('tbc-text');
+        if (t) t.remove();
+    }
+    function feedFurnace() {
+        if (coins < 1) {
+            alert(translations[currentLanguage].notEnoughCoins);
+            return;
+        }
+        coins -= 1;
+        updateCoinDisplay();
+        if (Math.random() < FURNACE_BOOM_CHANCE) { furnaceExplodes(); return; }
+        temperature = Math.min(40, temperature + 2);
+        updateStatsDisplay();
+        furnaceItem.classList.add('fed');
+        setTimeout(() => furnaceItem.classList.remove('fed'), 450);
+    }
+    function furnaceExplodes() {
+        if (specialLossTimeout) return;
+        const sc = roomDisplay.getBoundingClientRect(), fr = furnaceItem.getBoundingClientRect(), k = S || 1;
+        const R = 110 * k; // fireball radius; the centre is pulled in so the whole round explosion stays on screen
+        const cx = Math.min(fr.left + fr.width / 2 - sc.left, sc.width - R - 6), cy = Math.min(fr.top + fr.height / 2 - sc.top, innerHeight - sc.top - R - 6);
+        endGameForSpecial('deathFurnaceBoom', 5600); // game over screen comes after the frozen frame
+        furnaceItem.classList.add('rumble'); // 1) the furnace shakes (stop-motion)
+        boomGaze = () => centerOf(furnaceItem); // the frog watches it
+        setTimeout(() => {
+            achUnlock('boom'); // 2) boom
+            playSound(boomSound);
+            boomGaze = () => ({ x: sc.left + cx, y: sc.top + cy }); // eyes on the fireball
+            frogBody.classList.add('frog-shocked'); // tiny pupils, open mouth
+            frogMouth.classList.add('gasp');
+            furnaceItem.classList.remove('rumble');
+            furnaceItem.style.visibility = 'hidden';
+            const fl = document.createElement('div');
+            fl.className = 'boom-flash';
+            document.body.appendChild(fl);
+            setTimeout(() => fl.remove(), 200);
+            const ball = document.createElement('div');
+            ball.className = 'boom-ball';
+            ball.style.cssText = `left:${cx}px;top:${cy}px`;
+            roomDisplay.appendChild(ball);
+            for (let i = 0; i < 12; i++) {
+                const d = document.createElement('div'), a = (i / 12) * Math.PI * 2 + rng(-0.25, 0.25), dist = rng(75, 200) * k;
+                d.className = 'boom-debris';
+                const w = rng(12, 34) * k, hh = rng(10, 24) * k;
+                d.style.cssText = `left:${cx - w / 2}px;top:${cy - hh / 2}px;width:${w}px;height:${hh}px;--dx:${Math.cos(a) * dist}px;--dy:${Math.sin(a) * dist - 20 * k}px;--r:${rng(-220, 220)}deg`;
+                if (i % 4 === 3) d.style.background = '#2b2b2b';
+                if (i % 6 === 5) d.style.background = '#ff9c3b';
+                roomDisplay.appendChild(d);
+            }
+            setTimeout(() => { // 3) freeze frame, sepia, "To Be Continued"
+                document.body.classList.add('tbc');
+                const t = document.createElement('div');
+                t.id = 'tbc-text';
+                t.textContent = '\u2192 To Be Continued';
+                document.body.appendChild(t);
+            }, 900);
+        }, 700);
+    }
+    woodItem.addEventListener('pointerdown', e => {
+        if ((e.pointerType === 'mouse' && e.button !== 0) || specialLossTimeout || gameScreen.classList.contains('hidden')) return;
+        e.preventDefault();
+        woodItem.setPointerCapture(e.pointerId);
+        woodDrag = document.createElement('div');
+        woodDrag.className = 'log-drag';
+        document.body.appendChild(woodDrag);
+        woodDrag.style.left = `${e.clientX}px`;
+        woodDrag.style.top = `${e.clientY}px`;
+    });
+    woodItem.addEventListener('pointermove', e => {
+        if (!woodDrag) return;
+        woodDrag.style.left = `${e.clientX}px`;
+        woodDrag.style.top = `${e.clientY}px`;
+        furnaceItem.classList.toggle('wood-over', pointOver(furnaceItem, e.clientX, e.clientY));
+    });
+    ['pointerup', 'pointercancel'].forEach(t => woodItem.addEventListener(t, e => {
+        if (!woodDrag) return;
+        woodDrag.remove();
+        woodDrag = null;
+        furnaceItem.classList.remove('wood-over');
+        if (e.type === 'pointerup' && pointOver(furnaceItem, e.clientX, e.clientY)) feedFurnace();
+    }));
+
+    // the floor line of the full-screen texture follows the scene's floor
+    gameScreen.dataset.room = 'kitchen';
+    function updateFloor() {
+        const r = roomDisplay.getBoundingClientRect(), g = gameScreen.getBoundingClientRect();
+        if (r.height) gameScreen.style.setProperty('--floorY', `${r.top - g.top + r.height * 0.66}px`);
+    }
+    new ResizeObserver(updateFloor).observe(roomDisplay);
+    addEventListener('resize', updateFloor);
+
+});
+    </script>
+</body>
+</html>
